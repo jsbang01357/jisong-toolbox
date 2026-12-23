@@ -7,8 +7,9 @@ import { ToolError } from '@jt/core';
 const done = (f: FileItem, out: FileItem, more: { label: ReturnType<typeof L>; value: string }[] = []): View => ({ type: 'stats', items: [...more, { label: L('원본 크기', 'Input size'), value: formatBytes(sizeOf(f)) }, { label: L('결과 크기', 'Output size'), value: formatBytes(sizeOf(out)) }] });
 /** 줄 묶음마다 같은 처리를 한다. 앞뒤 줄을 보지 않는 처리에만 쓴다. */
 /** 원본이 윈도우 줄바꿈(CRLF)이면 결과도 그렇게 쓴다. 앞부분만 보고 정한다. */
-const keepEol = async (ctx: ToolContext, f: FileItem) => { const r = ctx.io.open(f); return isCrlf(new TextDecoder('latin1').decode(await r.read(0, Math.min(r.size, 65536)))) ? (t: string) => t.replace(/\n/g, '\r\n') : (t: string) => t; };
-export const isCrlf = (t: string) => { const i = t.indexOf('\n'); return i > 0 && t[i - 1] === '\r'; };
+const keepEol = async (ctx: ToolContext, f: FileItem) => { const r = ctx.io.open(f); return isCrlf(await r.read(0, Math.min(r.size, 65536))) ? (t: string) => t.replace(/\n/g, '\r\n') : (t: string) => t; };
+/** 앞부분의 첫 줄바꿈만 본다. UTF-16은 사이에 낀 0을 빼고 본다. */
+export const isCrlf = (b: Uint8Array) => { const t = new TextDecoder('latin1').decode(b.subarray(0, 65536)).replace(/\0/g, ''); const i = t.indexOf('\n'); return i > 0 && t[i - 1] === '\r'; };
 export async function eachLine(ctx: ToolContext, f: FileItem, add: string, fn: (l: string[]) => string): Promise<ToolResult> {
   const eol = await keepEol(ctx, f); const out = await withSink(ctx, suffix(f, add), f.kind, async (k) => { const w = new TextOut(k); let first = true; for await (let l of lineBatches(ctx, ctx.io.open(f))) { if (first) l = [l[0].replace(/^\ufeff/, ''), ...l.slice(1)]; await w.add(eol((first ? '' : '\n') + fn(l))); first = false; } return w.close(); }); return { files: [out], views: [done(f, out)] };
 }

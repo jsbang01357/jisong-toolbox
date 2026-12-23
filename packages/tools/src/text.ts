@@ -11,7 +11,7 @@ const lines = (t: string) => t.replace(/\r\n?/g, '\n').split('\n');
 const graphemes = (t: string) => { let k = 0; for (const _ of new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(t)) k++; return k; };
 const simple = (kind = 'txt' as const) => ({ accepts: TEXTY, mode: 'each' as const, textInput: kind, live: true, support: ALL, produces: same });
 /** 줄바꿈을 바꾸는 도구가 아니면 원본의 줄바꿈 방식을 지킨다. */
-const asIs = (f: FileItem, t: string) => (isCrlf(read(f)) ? t.replace(/\r?\n/g, '\r\n') : t);
+const asIs = (f: FileItem, t: string) => (isCrlf(f.bytes) ? t.replace(/\r?\n/g, '\r\n') : t);
 const shown = (f: FileItem, t: string, extra: View[] = []) => ({ files: [outText(f, t)], views: extra });
 function tidyText(t: string, o: Options): string { if (b(o, 'invisible')) t = t.replace(/[\u200b\u2060\ufeff\u00ad\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u200d(?!\p{Extended_Pictographic})/gu, '').replace(/[\u0000-\u0008\u000b\u000e-\u001f\u007f]/g, ''); if (b(o, 'spaces')) t = t.replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, ' '); if (b(o, 'width')) t = t.replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)); if (o.quotes === 'straight') t = t.replace(/[“”„‟]/g, '"').replace(/[‘’‚‛]/g, "'"); if (o.quotes === 'curly') t = t.replace(/(^|[\s([{<「『—–-])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s([{<「『—–“-])'/g, '$1‘').replace(/'/g, '’'); if (o.dash === 'hyphen') t = t.replace(/[‐‑‒–—―−]/g, '-'); if (o.case === 'lower') t = t.toLowerCase(); if (o.case === 'upper') t = t.toUpperCase(); if (b(o, 'trim')) t = t.replace(/[ \t]+$/gm, ''); return t; }
 const MD = new Marked({ gfm: true });
