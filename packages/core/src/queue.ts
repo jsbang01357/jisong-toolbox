@@ -14,7 +14,8 @@ export class JobQueue {
   constructor(public parallel = 2) {}
   get jobs(): readonly QueueJob[] { return this.snapshot; }
   subscribe = (f: () => void) => { this.subs.add(f); return () => { this.subs.delete(f); }; };
-  private emit() { this.snapshot = this.slots.map((s) => s.job); this.subs.forEach((f) => f()); }
+  // 보는 쪽에서 난 오류로 일이 멈추면 안 된다
+  private emit() { this.snapshot = this.slots.map((s) => s.job); for (const f of [...this.subs]) try { f(); } catch (e) { console.error(e); } }
   private set(s: Slot, p: Partial<QueueJob>) { s.job = { ...s.job, ...p }; this.emit(); }
   private find = (id: number) => this.slots.find((s) => s.job.id === id);
   add(spec: JobSpec): number { const id = ++this.ids; this.slots.push({ spec, ctl: new AbortController(), held: false, job: { id, title: spec.title, detail: spec.detail, link: spec.link, state: 'pending', priority: spec.priority ?? 0, progress: 0, done: 0, total: 0, added: Date.now() } }); this.emit(); this.pump(); return id; }

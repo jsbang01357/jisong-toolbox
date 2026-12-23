@@ -1,0 +1,6 @@
+// 화면이 뜻하지 않게 바뀌었는지 그림으로 견준다. 글꼴과 GPU에 따라 조금씩 달라 이 Mac에서 만든 그림을 기준으로 삼는다.
+// 일부러 바꿨으면 npx playwright test visual --update-snapshots
+import { expect, test } from '@playwright/test';
+const SCREENS = [['home', '/'], ['pdf-studio', '/studio/pdf'], ['doc-studio', '/studio/doc'], ['ai-studio', '/studio/ai'], ['flows', '/w'], ['queue', '/queue'], ['tool', '/t/csv-json']] as const;
+for (const [name, at] of SCREENS) for (const [mode, w, h] of [['desktop', 1360, 900], ['mobile', 390, 844]] as const) test(`${name} ${mode}`, async ({ page }) => { test.skip(!!process.env.JT_URL || process.platform !== 'darwin'); await page.setViewportSize({ width: w, height: h }); await page.goto(`/#${at}`); await expect(page.locator('#main h1, #main h2').first()).toBeVisible(); await page.evaluate(() => document.fonts.ready); await expect(page).toHaveScreenshot(`${name}-${mode}.png`, { animations: 'disabled', maxDiffPixelRatio: 0.01 }); });
+test('home dark', async ({ page }) => { test.skip(!!process.env.JT_URL || process.platform !== 'darwin'); await page.emulateMedia({ colorScheme: 'dark' }); await page.goto('/'); await expect(page.locator('#main h1, #main h2').first()).toBeVisible(); await expect(page).toHaveScreenshot('home-dark.png', { animations: 'disabled', maxDiffPixelRatio: 0.01 }); });

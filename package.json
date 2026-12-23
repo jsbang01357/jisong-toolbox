@@ -28,6 +28,8 @@
     "fixtures": "npx tsx scripts/fixtures.ts",
     "matrix": "npx tsx scripts/matrix.ts",
     "audit": "npx tsx scripts/audit.ts",
+    "bench:large": "npx tsx scripts/bench-large.ts",
+    "bench:web": "JT_PERF=docs/audit/web.json npx playwright test perf --workers 1",
     "bench": "npx tsx scripts/bench.ts",
     "licenses": "node scripts/licenses.mjs"
   },

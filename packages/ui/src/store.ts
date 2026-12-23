@@ -5,11 +5,11 @@ export interface HistoryItem { at: number; tool?: string; workflow?: string; nam
 export interface State {
   lang: Lang; theme: 'system' | 'light' | 'dark'; engine: EngineSettings;
   favorites: string[]; recent: string[]; saved: Record<string, Record<string, Json>>; workflows: Workflow[];
-  history: HistoryItem[]; keepHistory: boolean; keepNames: boolean; autoSave: boolean; /** Document Studio 초안을 이 기기에 보관 */ keepDraft: boolean;
+  history: HistoryItem[]; keepHistory: boolean; keepNames: boolean; autoSave: boolean; /** Document Studio 초안을 이 기기에 보관 */ keepDraft: boolean; /** 앱: 큐에 넣은 일이 끝나면 알림 */ notify: boolean;
   /** v2 워크플로우. 예전 것(workflows)은 그대로 두고 옮긴 것의 이름표만 적는다. */ flows: Graph[]; flowsMoved: string[];
 }
 const KEY = 'jt:state:v1';
-const initial: State = { lang: typeof navigator !== 'undefined' && !navigator.language.startsWith('ko') ? 'en' : 'ko', theme: 'system', engine: { pandoc: 'auto', ocr: 'auto' }, favorites: [], recent: [], saved: {}, workflows: [], history: [], keepHistory: true, keepNames: false, autoSave: false, keepDraft: false, flows: [], flowsMoved: [] };
+const initial: State = { lang: typeof navigator !== 'undefined' && !navigator.language.startsWith('ko') ? 'en' : 'ko', theme: 'system', engine: { pandoc: 'auto', ocr: 'auto' }, favorites: [], recent: [], saved: {}, workflows: [], history: [], keepHistory: true, keepNames: false, autoSave: false, keepDraft: false, notify: false, flows: [], flowsMoved: [] };
 /** 예전 워크플로우를 한 번만 그래프로 옮긴다. 원래 것은 지우지 않고, 옮긴 뒤 지운 것이 되살아나지 않게 이름표를 남긴다. */
 export function moveFlows(s: State): State { const todo = s.workflows.filter((w) => !s.flowsMoved.includes(w.id)); if (!todo.length) return s; const made = todo.flatMap((w) => { try { return [toGraph(w)]; } catch { return []; } }); return { ...s, flows: [...made.filter((g) => !s.flows.some((x) => x.id === g.id)), ...s.flows], flowsMoved: [...s.flowsMoved, ...todo.map((w) => w.id)] }; }
 function load(): State {

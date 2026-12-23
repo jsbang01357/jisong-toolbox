@@ -1,7 +1,10 @@
 //! macOS 글자 인식(Vision). 기기 안에서만 돌고 그림을 밖으로 보내지 않는다.
 use serde::Serialize;
 #[derive(Serialize)]
-pub struct Text { pub text: String, pub confidence: f32 }
+pub struct Text { pub text: String, pub confidence: f32, pub words: Vec<Word> }
+/// 줄 하나와 자리. 왼쪽 위가 0이고 그림 크기에 대한 비율이다.
+#[derive(Serialize)]
+pub struct Word { pub text: String, pub x: f64, pub y: f64, pub w: f64, pub h: f64 }
 
 #[cfg(target_os = "macos")]
 pub fn recognize(image: &[u8], langs: &[String]) -> Result<Text, String> {
@@ -19,9 +22,9 @@ pub fn recognize(image: &[u8], langs: &[String]) -> Result<Text, String> {
         let base: &VNRequest = &request;
         handler.performRequests_error(&NSArray::from_slice(&[base])).map_err(|e| e.localizedDescription().to_string())?;
         // (위쪽, 왼쪽, 높이, 글) — Vision의 좌표는 왼쪽 아래가 0이다.
-        let mut items: Vec<(f64, f64, f64, String)> = vec![]; let mut sum = 0f32;
-        if let Some(found) = request.results() { for o in found.iter() { if let Some(c) = o.topCandidates(1).firstObject() { let b = unsafe { o.boundingBox() }; sum += c.confidence(); items.push((1.0 - b.origin.y - b.size.height, b.origin.x, b.size.height, c.string().to_string())); } } }
-        let n = items.len(); Ok(Text { text: lines(items), confidence: if n == 0 { 0.0 } else { sum / n as f32 * 100.0 } })
+        let mut items: Vec<(f64, f64, f64, String)> = vec![]; let mut words = vec![]; let mut sum = 0f32;
+        if let Some(found) = request.results() { for o in found.iter() { if let Some(c) = o.topCandidates(1).firstObject() { let b = unsafe { o.boundingBox() }; sum += c.confidence(); let (y, t) = (1.0 - b.origin.y - b.size.height, c.string().to_string()); words.push(Word { text: t.clone(), x: b.origin.x, y, w: b.size.width, h: b.size.height }); items.push((y, b.origin.x, b.size.height, t)); } } }
+        let n = items.len(); Ok(Text { text: lines(items), confidence: if n == 0 { 0.0 } else { sum / n as f32 * 100.0 }, words })
     })
 }
 #[cfg(not(target_os = "macos"))]

@@ -5,7 +5,7 @@
   "identifier": "dev.jisong.toolbox",
   "build": { "beforeBuildCommand": "npm run ui", "beforeDevCommand": "npm run ui:dev", "devUrl": "http://127.0.0.1:5181", "frontendDist": "../dist" },
   "app": {
-    "windows": [{ "label": "main", "title": "지송 툴박스", "width": 1240, "height": 840, "minWidth": 420, "minHeight": 520, "dragDropEnabled": true }],
+    "windows": [{ "label": "main", "title": "지송 툴박스", "width": 1240, "height": 840, "minWidth": 420, "minHeight": 520, "dragDropEnabled": true, "backgroundThrottling": "disabled" }],
     "security": { "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'", "dangerousDisableAssetCspModification": ["style-src"] }
   },
   "bundle": {
