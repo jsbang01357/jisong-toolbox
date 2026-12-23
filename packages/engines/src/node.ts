@@ -1,11 +1,12 @@
 // Node 전용. 웹 번들에는 들어가지 않는다(index.ts에서 내보내지 않음).
-import { execFile } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
-import { mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
+import { execFile, spawn } from 'node:child_process';
+import { existsSync, rmSync, statSync } from 'node:fs';
+import { mkdir, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { memoryIo, REF_MIN, type AssetLoader, type FileIo, type HostBridge, type NativePandocRequest } from '@jt/core';
+import { memoryIo, REF_MIN, type AssetLoader, type BookframeRequest, type FileIo, type HostBridge, type NativePandocRequest } from '@jt/core';
+import { bookName, checkBookConfig } from './bookframe.ts';
 
 export const nodeAssets = (dir: string): AssetLoader => ({
   async load(name) { return new Uint8Array(gunzipSync(await readFile(path.join(dir, `${name}.gz`)))); },
@@ -36,8 +37,22 @@ export function pandocArgs(req: NativePandocRequest, dir: string): string[] {
   return [...args, path.join(dir, 'input')];
 }
 export const PANDOC_PATHS = ['/opt/homebrew/bin/pandoc', '/usr/local/bin/pandoc', '/usr/bin/pandoc'];
-export function nodeHost(bin = PANDOC_PATHS.find((p) => existsSync(p))): HostBridge | undefined {
-  if (!bin) return undefined;
+/** 연결할 BookFrame. JT_BOOKFRAME에 적은 경로가 먼저이고, 없으면 PATH에서 찾는다. */
+export function findBookframe(env = process.env): string | undefined { const ok = (p: string) => { try { const st = statSync(p); return st.isFile() && (st.mode & 0o111) !== 0; } catch { return false; } }; const set = env.JT_BOOKFRAME; if (set) return path.isAbsolute(set) && path.basename(set) === 'bookframe' && ok(set) ? set : undefined; return (env.PATH ?? '').split(path.delimiter).filter((d) => path.isAbsolute(d)).map((d) => path.join(d, 'bookframe')).find(ok); }
+/** 임시 폴더에 원고를 복사하고 그 안에서만 돌린다. 인자는 정해져 있고, 10분을 넘기면 딸린 프로그램까지 끝낸다. */
+export async function runBookframe(bin: string, req: BookframeRequest, limit = 600_000): Promise<{ pdf: Uint8Array; report: string }> {
+  const config = JSON.stringify(checkBookConfig(req.config)); if (!req.files.length || req.files.length > 2000) throw new Error('files'); const dir = await mkdtemp(path.join(tmpdir(), 'jt-book-')); const src = path.join(dir, 'book');
+  try {
+    await mkdir(src); for (const f of req.files) { if (!bookName(f.name)) throw new Error('file name'); const p = path.join(src, f.name); if (!p.startsWith(src + path.sep)) throw new Error('file name'); await mkdir(path.dirname(p), { recursive: true }); await writeFile(p, f.bytes, { mode: 0o600 }); }
+    const out = path.join(dir, 'out.pdf'), report = path.join(dir, 'report.json'); const env = { HOME: process.env.HOME ?? dir, PATH: '/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin', LANG: 'en_US.UTF-8', TMPDIR: dir, ...(process.env.BOOKFRAME_CHROME ? { BOOKFRAME_CHROME: process.env.BOOKFRAME_CHROME } : {}) };
+    await new Promise<void>((ok, no) => { const c = spawn(bin, ['build', src, '--out', out, '--report', report, '--config', config], { cwd: dir, env, detached: true, stdio: ['ignore', 'ignore', 'pipe'] }); let err = ''; let late = false; const kill = () => { try { process.kill(-c.pid!, 'SIGKILL'); } catch { /* 이미 끝남 */ } }; const t = setTimeout(() => { late = true; kill(); }, limit); process.once('exit', kill); const end = () => { clearTimeout(t); process.off('exit', kill); }; c.stderr.on('data', (d) => { if (err.length < 4000) err += d; }); c.on('error', (e) => { end(); no(e); }); c.on('close', (code) => { end(); if (code === 0) ok(); else no(new Error(late ? 'timeout' : err.trim().split('\n').at(-1)?.replaceAll(dir, '').slice(0, 300) || `exit ${code}`)); }); });
+    return { pdf: new Uint8Array(await readFile(out)), report: await readFile(report, 'utf8') };
+  } finally { await rm(dir, { recursive: true, force: true }); }
+}
+export function nodeHost(bin = PANDOC_PATHS.find((p) => existsSync(p)), book?: string): HostBridge | undefined {
+  if (!bin && !book) return undefined; return { ...(bin ? pandocHost(bin) : {}), ...(book ? { bookframe: (req: BookframeRequest) => runBookframe(book, req) } : {}) };
+}
+function pandocHost(bin: string): Pick<HostBridge, 'pandoc'> {
   return { async pandoc(req) {
     const dir = await mkdtemp(path.join(tmpdir(), 'jt-'));
     try {

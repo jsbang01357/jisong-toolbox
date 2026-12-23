@@ -1,0 +1,18 @@
+// BookFrame(전문 조판 프로그램)과 만나는 곳. 넘길 수 있는 설정과 파일 형식을 여기서 정하고, Node와 Rust 쪽에서도 다시 확인한다.
+import { fail, IMAGE_KINDS, safeName, type FileItem, type Kind } from '@jt/core';
+
+export const BOOK_PAGES = ['A5', 'B5', 'B6', '신국판', '46판', '국판', 'A4'] as const; export const BOOK_TEMPLATES = ['modern', 'literary', 'practical', 'academic'] as const; export const BOOK_FONTS = ['kopub-batang', 'kopub-dotum', 'pretendard', 'noto-serif', 'nanum-myeongjo', 'ridi-batang'] as const;
+export const BOOK_KINDS: Kind[] = ['md', 'docx', 'txt']; const PICS: Kind[] = IMAGE_KINDS.filter((k) => k === 'png' || k === 'jpeg' || k === 'webp' || k === 'gif');
+type Rule = (v: unknown) => boolean; const str = (n: number): Rule => (v) => typeof v === 'string' && v.length <= n && !/[\u0000-\u0008\u000b-\u001f]/.test(v); const oneOf = (l: readonly unknown[]): Rule => (v) => l.includes(v); const num = (a: number, b: number): Rule => (v) => typeof v === 'number' && v >= a && v <= b; const flag: Rule = (v) => typeof v === 'boolean';
+/** 넘길 수 있는 설정은 이것뿐이다. 스타일시트, 글꼴 파일 경로, 원고 경로 같은 항목은 받지 않는다. */
+const ALLOW: Record<string, Rule | Record<string, Rule>> = { title: str(300), subtitle: str(300), author: str(200), lang: oneOf(['ko', 'en', 'ja']), edition: str(100), copyright: str(500), output: oneOf(['web', 'print']), chapter_level: oneOf(['auto', 1, 2, 3]), soft_breaks: oneOf(['space', 'break']), join_broken_lines: flag, print: { bleed: num(0, 10), marks: flag, chapter_start: oneOf(['any', 'right']) }, theme: { template: oneOf(BOOK_TEMPLATES), page: oneOf(BOOK_PAGES), body_font: oneOf(BOOK_FONTS), font_size: num(6, 20), line_height: num(1.2, 3), header: flag, line_break: oneOf(['word', 'char']) } };
+export function checkBookConfig(json: string): Record<string, unknown> { let v: unknown; try { v = JSON.parse(json); } catch { throw new Error('config'); } const walk = (x: unknown, rules: Record<string, Rule | Record<string, Rule>>) => { if (!x || typeof x !== 'object' || Array.isArray(x)) throw new Error('config'); for (const [k, y] of Object.entries(x)) { const r = Object.hasOwn(rules, k) ? rules[k] : undefined; if (!r) throw new Error(`config: ${k}`); if (typeof r === 'function') { if (!r(y)) throw new Error(`config: ${k}`); } else walk(y, r); } }; walk(v, ALLOW); return v as Record<string, unknown>; }
+/** 작업 폴더에 놓을 파일. 원고와 그림만 받고 순서를 이름으로 못 박는다. */
+export function bookFiles(input: FileItem[]): { name: string; bytes: Uint8Array }[] {
+  const text = input.filter((f) => BOOK_KINDS.includes(f.kind)); if (!text.length) fail('empty', '원고(.md, .docx, .txt)를 넣어 주세요.', 'Add a manuscript (.md, .docx or .txt).'); const out = new Map<string, Uint8Array>(); const add = (n: string, b: Uint8Array) => { const k = safeName(n.normalize('NFC')); if (/(^|\/)book\.json$/i.test(k)) return; out.set(k, b); };
+  const pics = [...input, ...input.flatMap((f) => f.attachments ?? [])].filter((f) => PICS.includes(f.kind)); const wide = String(text.length).length; text.forEach((f, i) => { const n = f.name.normalize('NFC'); const at = n.lastIndexOf('/') + 1; add(text.length > 1 ? `${n.slice(0, at)}${String(i + 1).padStart(wide, '0')}-${n.slice(at)}` : n, f.bytes); }); for (const p of pics) add(p.name, p.bytes); return [...out].map(([name, bytes]) => ({ name, bytes }));
+}
+export const BOOK_FILE = /\.(md|markdown|txt|docx|png|jpe?g|webp|gif)$/i;
+/** 다른 곳을 가리키거나 정한 형식이 아닌 이름은 실행하는 쪽에서도 막는다. */
+export const bookName = (n: string) => BOOK_FILE.test(n) && !n.startsWith('/') && !/\\|\0/.test(n) && n.split('/').every((x) => x && x !== '.' && x !== '..' && !x.startsWith('-'));
+export interface BookReport { pages?: number; spine_mm?: number | null; chapters?: number; images?: number; warnings?: string[]; outline?: { title: string; page: number }[]; size?: number[] }
