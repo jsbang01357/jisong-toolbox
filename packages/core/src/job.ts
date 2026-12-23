@@ -8,8 +8,8 @@ export interface TaskResult extends ToolResult { notes: Note[] }
 export type Exec = (task: Task, onProgress: (f: number, m?: L10n) => void, signal: AbortSignal) => Promise<TaskResult>;
 
 /** 사용자가 쓴 정규표현식처럼 끝나지 않을 수 있는 작업의 제한 시간(ms). 따로 띄운 작업자에서 돌리고 넘으면 끝낸다. */
-export const TIME_LIMIT: Record<string, number> = { 'regex-test': 5000, 'batch-rename': 5000 };
-export const timedOut = () => new ToolError('timeout', L('5초 안에 끝나지 않아 멈췄습니다. 패턴이 지나치게 되돌아가지 않는지 확인해 주세요.', 'Stopped after 5 seconds. Check the pattern for excessive backtracking.'));
+export const TIME_LIMIT: Record<string, number> = { 'regex-test': 5000, 'batch-rename': 5000, 'pii-scan': 60_000 };
+export const timedOut = (ms = 5000) => new ToolError('timeout', L(`${ms / 1000}초 안에 끝나지 않아 멈췄습니다. 패턴이 지나치게 되돌아가지 않는지 확인해 주세요.`, `Stopped after ${ms / 1000} seconds. Check the pattern for excessive backtracking.`));
 
 export interface JobError { file: string; code: string; message: L10n }
 export interface JobResult { files: FileItem[]; views: View[]; notes: Note[]; errors: JobError[]; cancelled: boolean; ms: number; /** 실패한 입력. 이것만 다시 돌릴 수 있다. */ failed?: FileItem[] }

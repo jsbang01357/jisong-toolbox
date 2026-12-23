@@ -1,14 +1,14 @@
 import { createReadStream } from 'node:fs';
 import { lstat, mkdir, open, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { makeFile, makeRefFile, REF_MIN, safeName, STREAM_LIMIT, type FileItem } from '@jt/core';
+import { makeFile, makeRefFile, REF_MIN, safeName, STREAM_LIMIT, wanted, type FileItem } from '@jt/core';
 
 /** 폴더는 안쪽까지 훑고 상대 경로를 이름으로 쓴다. 바로가기와 숨김 파일은 따라가지 않는다. 큰 파일은 자리만 적어 두고 나눠 읽는다. */
-export async function readInputs(paths: string[]): Promise<{ files: FileItem[]; skipped: { path: string; reason: string }[] }> {
+export async function readInputs(paths: string[], source = false): Promise<{ files: FileItem[]; skipped: { path: string; reason: string }[] }> {
   const files: FileItem[] = [], skipped: { path: string; reason: string }[] = [];
   const add = async (p: string, name: string, top: boolean): Promise<void> => {
     const st = await lstat(p); if (st.isSymbolicLink() && !top) return void skipped.push({ path: p, reason: '바로가기' });
-    if (st.isDirectory()) { for (const e of (await readdir(p)).sort()) if (!e.startsWith('.')) await add(path.join(p, e), `${name}/${e}`, false); return; }
+    if (st.isDirectory()) { for (const e of (await readdir(p, { withFileTypes: true })).sort((a, b) => (a.name < b.name ? -1 : 1))) if (wanted(e.name, e.isDirectory(), source)) await add(path.join(p, e.name), `${name}/${e.name}`, false); return; }
     if (st.size > STREAM_LIMIT.cli) return void skipped.push({ path: p, reason: '64GB가 넘는 파일' });
     try { if (st.size <= REF_MIN || st.isSymbolicLink()) { files.push(makeFile(name, new Uint8Array(await readFile(p)))); return; } const h = await open(p, 'r'); try { const head = new Uint8Array(4096); await h.read(head, 0, 4096, 0); files.push(makeRefFile(name, { type: 'path', path: p, size: st.size }, head)); } finally { await h.close(); } } catch (e) { skipped.push({ path: p, reason: (e as Error).message }); }
   };

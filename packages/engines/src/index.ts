@@ -8,3 +8,6 @@ export * from './pdfredact.ts';
 export * from './docstyle.ts';
 export * from './hashes.ts';
 export * from './manuscript.ts';
+export * from './corpus.ts';
+export * from './prep.ts';
+export * from './rag.ts';

@@ -35,7 +35,7 @@ function rawRunner(env: RunnerEnv): Exec {
     return new Promise<TaskResult>((ok, no) => {
       const end = (die: boolean) => { signal.removeEventListener('abort', cancel); clearTimeout(timer); w.onmessage = w.onerror = null; if (die) { kill(s); queue.shift()?.(); } else give(s); };
       const cancel = () => { end(true); no(stopped()); }; signal.addEventListener('abort', cancel);
-      const ms = TIME_LIMIT[task.toolId]; const arm = () => { if (ms) { clearTimeout(timer); timer = setTimeout(() => { end(true); no(timedOut()); }, ms); } };
+      const ms = TIME_LIMIT[task.toolId]; const arm = () => { if (ms) { clearTimeout(timer); timer = setTimeout(() => { end(true); no(timedOut(ms)); }, ms); } };
       w.onmessage = ({ data }: MessageEvent<FromWorker>) => {
         if (data.type === 'host') { const f = env.host?.[data.method] as ((...a: unknown[]) => Promise<unknown>) | undefined; const back = (good: boolean, value: unknown) => w.postMessage({ type: 'host', call: data.call, ok: good, value } satisfies ToWorker); (f ? f(...data.args) : Promise.reject(new Error('unavailable'))).then((v) => back(true, v), (e) => back(false, (e as Error)?.message ?? String(e))); return; }
         if (data.id !== id) return;

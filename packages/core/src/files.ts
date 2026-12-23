@@ -87,3 +87,9 @@ export function uniqueNames<T extends { name: string }>(files: T[]): T[] {
   });
 }
 export const formatBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`);
+
+/** 소스 폴더에서 처음부터 읽지 않는 폴더. 내려받거나 만들어 낸 것들이다. */
+export const SKIP_DIRS = new Set(['.git', '.hg', '.svn', 'node_modules', 'bower_components', 'dist', 'build', 'out', 'target', '.next', '.nuxt', '.svelte-kit', '.turbo', '.cache', '.parcel-cache', '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.tox', '.venv', 'venv', 'env', '.gradle', '.idea', '.vscode', 'coverage', '.nyc_output', 'DerivedData', 'Pods', '.terraform', '.wrangler', 'vendor', '.obsidian', '.trash']);
+export const RULE_FILES = ['.gitignore', '.toolboxignore'];
+/** 폴더를 훑을 때 이 이름을 읽을지. source면 규칙 파일만 예외로 읽고 만들어 낸 폴더는 건너뛴다. */
+export const wanted = (name: string, dir: boolean, source: boolean) => (source ? (dir ? !SKIP_DIRS.has(name) && (!name.startsWith('.') || name === '.github') : !name.startsWith('.') || RULE_FILES.includes(name)) : !name.startsWith('.'));

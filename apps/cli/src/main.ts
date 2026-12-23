@@ -41,7 +41,7 @@ function limited(task: Task, ms: number, signal: AbortSignal): Promise<TaskResul
   return new Promise((ok, no) => {
     const w = new Worker(new URL('./limited.mjs', import.meta.url), { workerData: task }); let timer: NodeJS.Timeout | undefined;
     const end = (f: () => void) => { clearTimeout(timer); signal.removeEventListener('abort', stop); void w.terminate(); f(); }; const stop = () => end(() => no(new DOMException('cancelled', 'AbortError'))); signal.addEventListener('abort', stop);
-    w.on('error', (e) => end(() => no(e))); w.on('message', (m: 'start' | { value: TaskResult } | { code: string; message: L10n }) => { if (m === 'start') timer = setTimeout(() => end(() => no(timedOut())), ms); else end(() => ('value' in m ? ok(m.value) : no(new ToolError(m.code, m.message)))); });
+    w.on('error', (e) => end(() => no(e))); w.on('message', (m: 'start' | { value: TaskResult } | { code: string; message: L10n }) => { if (m === 'start') timer = setTimeout(() => end(() => no(timedOut(ms))), ms); else end(() => ('value' in m ? ok(m.value) : no(new ToolError(m.code, m.message)))); });
   });
 }
 function makeExec(): Exec {

@@ -134,7 +134,7 @@ export interface ToolDef {
   heavy?: boolean;
   sample?: string;
   /** 고급 사용자나 Studio가 쓰는 도구. 홈의 간단한 목록에서는 뺀다. */
-  studio?: 'pdf' | 'document' | 'prep';
+  /** 소스 폴더를 받는 도구. 읽을 때부터 .git, node_modules 같은 폴더를 건너뛰고 .gitignore는 함께 읽는다. */ source?: boolean; studio?: 'pdf' | 'document' | 'prep';
   /** 파일을 통째로 올리지 않고 나눠 처리한다. 큰 파일(ref)이 들어오면 run 대신 불린다. 정말로 나눠 처리할 때만 둔다. */
   stream?(ctx: ToolContext, inputs: FileItem[], o: Options): Promise<ToolResult | undefined>;
   run(ctx: ToolContext, inputs: FileItem[], o: Options): Promise<ToolResult>;
