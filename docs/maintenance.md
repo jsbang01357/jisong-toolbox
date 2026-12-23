@@ -20,6 +20,10 @@
 
 CleanText에서 고친 뒤 `npm run sync:cleantext -- <경로> <커밋>`으로 가져온다. `packages/cleantext/src/index.ts`와 README를 뺀 파일은 손으로 고치지 않는다. 시험이 해시를 견준다.
 
+## 예시 파일
+
+`packages/tools/src/samples.ts`가 도구와 워크플로우마다 쓸 예시를 정하고, `npm run samples`가 `apps/web/public/samples`의 파일을 만든다. 실제 문서나 개인정보를 넣지 않는다. 도구를 더하면 예시도 한 줄 더한다. 빠지거나 돌지 않으면 `tests/integration/samples.test.ts`가 실패한다.
+
 ## 화면 기준 그림
 
 일부러 화면을 바꿨으면 `npx playwright test visual --update-snapshots`로 다시 만들고, 바뀐 그림을 눈으로 본다. macOS에서만 견준다.

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { baseName, checkOptions, countText, decodeText, defaults, findPlain, headings, IMAGE_KINDS, markUp, MIME, replaceRanges, stem, textFile, type FileItem, type Options, type View } from '@jt/core';
-import { DOC_TEMPLATES, getTool, type DocTemplate } from '@jt/tools';
+import { DOC_TEMPLATES, getTool, type DocTemplate, DOC_SAMPLE } from '@jt/tools';
 import { useApp } from './context.ts';
 import { dropDrafts, loadDraft, saveDraft } from './drafts.ts';
 import { useDrop } from './Files.tsx';
 import { useT } from './i18n.tsx';
+import { SampleButton } from './samples.tsx';
 import { Ico, IconBtn } from './icons.tsx';
 import { fromInput, takeHandOff, whole } from './intake.ts';
 import { OptionForm } from './OptionForm.tsx';
@@ -62,7 +63,7 @@ export default function DocStudio() {
 
   if (!has) return <div className="jt-home"><header className="jt-head"><div><h1>Document Studio</h1><p className="jt-lead">{x('마크다운으로 쓰고 Word, PDF, 전자책으로 내보냅니다.', 'Write in Markdown and export to Word, PDF or e-book.')}</p></div></header>{picker}{busy && <Running p={prog} onCancel={cancel} />}
     {draft && <div className="j-callout"><Ico name="document" /><strong className="j-callout__title">{x('이 기기에 보관한 초안이 있습니다', 'A draft is kept on this device')}</strong><p>{draft.chapters.map((c) => c.name).join(', ')}</p><div className="j-actions"><button type="button" className="j-btn j-btn--sm" onClick={resume}>{x('이어서 쓰기', 'Continue')}</button><button type="button" className="j-btn j-btn--ghost j-btn--sm" onClick={() => { if (confirm(x('보관한 초안을 지울까요? 되돌릴 수 없습니다.', 'Delete the kept draft? This cannot be undone.'))) void dropDrafts().then(() => setDraft(undefined)); }}>{x('초안 지우기', 'Delete draft')}</button></div></div>}
-    <div className="j-upload jt-drop" data-over={over || undefined}><Ico name="upload" size={28} /><strong>{over ? x('여기에 놓으세요', 'Drop here') : x('원고와 그림을 끌어다 놓으세요', 'Drop your manuscript and images')}</strong><span className="jt-muted">{x('MD, TXT, Word, HTML, EPUB, LaTeX 등. 다른 형식은 마크다운으로 바꿔 엽니다.', 'MD, TXT, Word, HTML, EPUB, LaTeX and more. Other formats open as Markdown.')}</span><div className="j-actions"><button type="button" className="j-btn j-btn--secondary j-btn--sm" data-open onClick={open}>{x('파일 고르기', 'Choose files')}</button></div></div>
+    <div className="j-upload jt-drop" data-over={over || undefined}><Ico name="upload" size={28} /><strong>{over ? x('여기에 놓으세요', 'Drop here') : x('원고와 그림을 끌어다 놓으세요', 'Drop your manuscript and images')}</strong><span className="jt-muted">{x('MD, TXT, Word, HTML, EPUB, LaTeX 등. 다른 형식은 마크다운으로 바꿔 엽니다.', 'MD, TXT, Word, HTML, EPUB, LaTeX and more. Other formats open as Markdown.')}</span><div className="j-actions"><button type="button" className="j-btn j-btn--secondary j-btn--sm" data-open onClick={open}>{x('파일 고르기', 'Choose files')}</button><SampleButton names={DOC_SAMPLE.files} onAdd={(d) => void add(d)} /></div></div>
     <section><h2 className="jt-h2">{x('새로 쓰기', 'Start new')}</h2><ul className="jt-pick jt-pick--grid">{DOC_TEMPLATES.map((t) => <li key={t.id}><button type="button" data-template={t.id} onClick={() => start(t)}><strong>{tr(t.name)}</strong><span className="jt-muted">{tr(t.desc)}</span></button></li>)}</ul></section></div>;
 
   return <div className="jt-studio">{picker}<div className="jt-toolbar"><h1>{title}{dirty && <span className="jt-muted"> · {x('저장 안 됨', 'unsaved')}</span>}</h1><div className="j-actions"><IconBtn icon="undo" label={x('되돌리기', 'Undo')} disabled={!hist.canUndo} onClick={hist.undo} /><IconBtn icon="redo" label={x('다시 하기', 'Redo')} disabled={!hist.canRedo} onClick={hist.redo} /><IconBtn icon="search" label={x('찾아 바꾸기', 'Find and replace')} pressed={find} onClick={() => setFind(!find)} />

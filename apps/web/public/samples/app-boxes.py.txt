@@ -1,0 +1,6 @@
+import math
+
+
+def boxes(kg, size):
+    """고구마 무게와 상자 크기로 필요한 상자 수를 센다."""
+    return math.ceil(kg / size)

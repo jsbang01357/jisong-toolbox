@@ -1,0 +1,9 @@
+from boxes import boxes
+
+
+def main():
+    print(boxes(35.7, 5))
+
+
+if __name__ == "__main__":
+    main()

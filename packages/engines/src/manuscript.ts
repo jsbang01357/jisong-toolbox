@@ -1,6 +1,6 @@
 // 원고 다루기: 합치기, 나누기, 구조 점검, 두 문서 비교, 참고문헌.
 import { diffArrays } from 'diff';
-import { baseName, decodeText, fail, L, stem, textFile, type FileItem, type Kind, type L10n, type ToolContext, type ToolResult, type View } from '@jt/core';
+import { baseName, decodeText, fail, kindOf, L, stem, textFile, type FileItem, type Kind, type L10n, type ToolContext, type ToolResult, type View } from '@jt/core';
 import { cellsOf, count, eachNode, mapNodes, metaStr, metaText, overlap, plain, type Doc, type Node } from './ast.ts';
 import { readDoc, writeDoc, type DocOptions, type DocTarget } from './docs.ts';
 import { cleanHtml, htmlPage } from './html.ts';
@@ -22,13 +22,13 @@ export async function mergeDocuments(ctx: ToolContext, files: FileItem[], name: 
     let b = prefix(r.doc.blocks, `${key}-`); if (r.media.size) b = mapNodes(b, (n) => (n.t === 'Image' && !/^[a-z]+:/i.test(n.c[2][0]) ? { t: 'Image', c: [n.c[0], n.c[1], [`${key}/${[...r.media.keys()].find((m) => m === n.c[2][0] || m.endsWith(`/${n.c[2][0]}`)) ?? n.c[2][0]}`, n.c[2][1]]] } : undefined)); const down = o.shift + (o.fileTitles ? 1 : 0); if (down) b = mapNodes(b, (n) => (n.t === 'Header' ? { t: 'Header', c: [Math.max(1, Math.min(6, n.c[0] + down)), n.c[1], n.c[2]] } : undefined));
     if (o.breaks && i) blocks.push({ t: 'RawBlock', c: ['tex', '\\newpage'] }); if (o.fileTitles) blocks.push({ t: 'Header', c: [1 + Math.max(0, o.shift), [`${key}-top`, [], []], metaStr(metaText(r.doc.meta.title) || stem(baseName(f.name))).c] }); blocks.push(...b); }
   // 여러 문서의 그림을 함께 찾도록, 문서에서 꺼낸 그림도 딸린 파일로 넘긴다.
-  for (const [n, bytes] of media) attachments.push({ name: n, bytes, kind: 'other' }); const src: FileItem = { name, kind: 'md', bytes: files[0].bytes, attachments }; if (o.fileTitles) delete meta.title;
+  for (const [n, bytes] of media) attachments.push({ name: n, bytes, kind: kindOf(n) }); const src: FileItem = { name, kind: 'md', bytes: files[0].bytes, attachments }; if (o.fileTitles) delete meta.title;
   const r = await writeDoc(ctx, pd, src, { 'pandoc-api-version': api, meta, blocks }, new Map(), to, o); r.views = [{ type: 'table', label: L('합친 순서', 'Order'), columns: ['#', '파일 · File'], rows: files.map((f, i) => [String(i + 1), f.name]) }, ...(r.views ?? [])]; return r;
 }
 export async function splitDocument(ctx: ToolContext, f: FileItem, level: number, to: DocTarget, o: DocOptions): Promise<ToolResult> {
   const pd = await pandoc(ctx); const { doc, media } = await readDoc(ctx, pd, f, o); const flat: Node[] = []; const open = (l: Node[]) => { for (const b of l) if (b.t === 'Div' && (b.c[1] as Node[]).some((x) => x.t === 'Header' || x.t === 'Div')) open(b.c[1]); else flat.push(b); }; open(doc.blocks);
   const parts: { title: string; blocks: Node[] }[] = [{ title: '', blocks: [] }]; for (const b of flat) { if (b.t === 'Header' && b.c[0] <= level) parts.push({ title: plain(b.c[2]), blocks: [b] }); else parts.at(-1)!.blocks.push(b); } const list = parts.filter((p) => p.blocks.length); if (list.length < 2) fail('split', `단계 ${level}까지의 제목이 없어 나눌 곳이 없습니다.`, `There are no headings up to level ${level} to split at.`);
-  const files: FileItem[] = []; const rows: string[][] = []; const pad = String(list.length).length; const src = media.size ? { ...f, kind: 'md' as Kind, attachments: [...media].map(([name, bytes]) => ({ name, bytes, kind: 'other' as Kind })) } : f;
+  const files: FileItem[] = []; const rows: string[][] = []; const pad = String(list.length).length; const src = media.size ? { ...f, kind: 'md' as Kind, attachments: [...media].map(([name, bytes]) => ({ name, bytes, kind: kindOf(name) })) } : f;
   for (const [i, p] of list.entries()) { ctx.progress(0.2 + (0.75 * i) / list.length); const title = (p.title || '앞부분').replace(/[\\/:*?"<>|\u0000-\u001f\s]+/g, ' ').trim().slice(0, 60); const n = `${stem(f.name)}/${String(i + 1).padStart(pad, '0')} ${title}.md`; const r = await writeDoc({ ...ctx, progress: () => {} }, pd, { ...src, name: n }, { ...doc, meta: { ...(doc.meta.lang ? { lang: doc.meta.lang } : {}) }, blocks: p.blocks }, new Map(), to, { ...o, verify: false }); files.push(...r.files.map((x) => ({ ...x, attachments: undefined })), ...r.files.flatMap((x) => (x.attachments ?? []).map((a) => ({ ...a, name: `${stem(f.name)}/${a.name}` })))); rows.push([String(i + 1), p.title || '(제목 앞)', String(plain(p.blocks).length)]); }
   const seen = new Set<string>(); return { files: files.filter((x) => !seen.has(x.name) && seen.add(x.name)), views: [{ type: 'table', label: L('나눈 결과', 'Parts'), columns: ['#', '제목 · Title', '글자 · Characters'], rows }] };
 }

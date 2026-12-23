@@ -1,0 +1,10 @@
+성명: 가나다  판독의: 라마바
+채혈: 2026-04-05 17:48  접수: 12345678
+연락처 010-0000-1234
+
+Problem>
+#A. DKA c newly-diagnosed DM
+#1. Hypertension
+
+O>  V/S: 130/80 - 88 - 20 - 36.6 (SpO2 97% RA)
+P(Care plan)>  1. Hydration

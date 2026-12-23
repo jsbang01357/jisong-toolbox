@@ -12,6 +12,6 @@ const first = async (name, req) => { const c = await caches.open(name); const hi
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return; const p = u.href.slice(self.registration.scope.length);
   if (p.startsWith('engines/pdfjs/')) return e.respondWith(first(PDF, e.request)); if (p.startsWith('engines/')) return e.respondWith(first(ENG, e.request));
-  if (e.request.mode === 'navigate') return e.respondWith(fetch(e.request).catch(async () => (await caches.match(abs('./'))) ?? Response.error()));
+  if (p.startsWith('samples/')) return e.respondWith(first(APP, e.request)); if (e.request.mode === 'navigate') return e.respondWith(fetch(e.request).catch(async () => (await caches.match(abs('./'))) ?? Response.error()));
   if (p.startsWith('assets/') || SHELL.includes(p)) e.respondWith(caches.match(e.request).then((h) => h ?? fetch(e.request)));
 });

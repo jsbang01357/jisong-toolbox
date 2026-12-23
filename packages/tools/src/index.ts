@@ -16,3 +16,4 @@ export function searchTools(q: string, list = TOOLS): ToolDef[] {
   return list.map((d) => [d, score(d)] as const).filter(([, k]) => k).sort((x, y) => y[1] - x[1]).map(([d]) => d);
 }
 export * from './templates.ts';
+export * from './samples.ts';

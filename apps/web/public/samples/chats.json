@@ -1,0 +1,150 @@
+[
+ {
+  "title": "고구마 보관법",
+  "id": "ex1",
+  "create_time": 1700000000,
+  "current_node": "m3",
+  "mapping": {
+   "r": {
+    "id": "r",
+    "parent": null,
+    "children": [
+     "m0"
+    ],
+    "message": null
+   },
+   "m0": {
+    "id": "m0",
+    "parent": "r",
+    "children": [
+     "m1"
+    ],
+    "message": {
+     "id": "m0",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1700000000,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "고구마는 어디에 두는 게 좋아?"
+      ]
+     }
+    }
+   },
+   "m1": {
+    "id": "m1",
+    "parent": "m0",
+    "children": [
+     "m2"
+    ],
+    "message": {
+     "id": "m1",
+     "author": {
+      "role": "assistant"
+     },
+     "create_time": 1700000060,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "바람이 통하는 **13도쯤 되는 곳**이 좋습니다. 냉장고는 피하세요."
+      ]
+     }
+    }
+   },
+   "m2": {
+    "id": "m2",
+    "parent": "m1",
+    "children": [
+     "m3"
+    ],
+    "message": {
+     "id": "m2",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1700000120,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "얼마나 가?"
+      ]
+     }
+    }
+   },
+   "m3": {
+    "id": "m3",
+    "parent": "m2",
+    "children": [],
+    "message": {
+     "id": "m3",
+     "author": {
+      "role": "assistant"
+     },
+     "create_time": 1700000180,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "잘 말리면 두세 달은 갑니다."
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "title": "고양이 이름 짓기",
+  "id": "ex2",
+  "create_time": 1700000000,
+  "current_node": "m1",
+  "mapping": {
+   "r": {
+    "id": "r",
+    "parent": null,
+    "children": [
+     "m0"
+    ],
+    "message": null
+   },
+   "m0": {
+    "id": "m0",
+    "parent": "r",
+    "children": [
+     "m1"
+    ],
+    "message": {
+     "id": "m0",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1700000000,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "검은 고양이 이름 추천해 줘"
+      ]
+     }
+    }
+   },
+   "m1": {
+    "id": "m1",
+    "parent": "m0",
+    "children": [],
+    "message": {
+     "id": "m1",
+     "author": {
+      "role": "assistant"
+     },
+     "create_time": 1700000060,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "- 밤이\n- 까미\n- 콩이"
+      ]
+     }
+    }
+   }
+  }
+ }
+]

@@ -27,6 +27,7 @@
     "test:e2e": "playwright test",
     "fixtures": "npx tsx scripts/fixtures.ts",
     "matrix": "npx tsx scripts/matrix.ts",
+    "samples": "tsx scripts/samples.ts",
     "audit": "npx tsx scripts/audit.ts",
     "bench:large": "npx tsx scripts/bench-large.ts",
     "bench:web": "JT_PERF=docs/audit/web.json npx playwright test perf --workers 1",

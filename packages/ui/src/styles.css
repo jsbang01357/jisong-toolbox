@@ -49,6 +49,8 @@ h1 + .jt-links { margin-top: var(--jds-space-4); }
 .jt-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
 .jt-two > .jt-drop { grid-column: 1 / -1; }
 .jt-drop { cursor: default; }
+.jt-samples { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.jt-drop--sm strong { word-break: keep-all; }
 .jt-drop[data-over] { border-style: solid; }
 .jt-drop--sm { padding: .7rem 1rem; grid-template-columns: 1fr auto; justify-items: start; align-items: center; text-align: left; font-size: .9375rem; }
 .jt-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }

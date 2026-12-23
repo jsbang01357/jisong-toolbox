@@ -13,7 +13,7 @@
 
 1. `packages/engines`에 처리 함수를, `packages/tools/src/<분류>.ts`에 정의를 쓴다. 화면은 손대지 않아도 된다.
 2. 바깥 라이브러리는 `packages/engines`에서만 부른다. 첫 화면에 들어가지 않도록 `scripts/vite.shared.ts`의 `HEAVY`에 넣는다.
-3. `tests/integration`에서 결과 **내용**을 확인하고, `tests/e2e/tools.spec.ts`의 `CASES`에 한 줄을 더한다. 빠뜨리면 시험이 실패한다.
+3. `tests/integration`에서 결과 **내용**을 확인하고, `tests/e2e/tools.spec.ts`의 `CASES`에 한 줄을, `packages/tools/src/samples.ts`에 예시를 더한다. 빠뜨리면 시험이 실패한다.
 4. 잃는 것이 있으면 `notice`에 적고, 변환 중 알게 된 손실은 `ctx.note('warn', …)`로 알린다.
 5. `npm run matrix`를 돌린다. 의존성이 바뀌었으면 `npm run licenses`도 돌린다.
 

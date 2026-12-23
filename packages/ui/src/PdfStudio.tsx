@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as PE } from 'react';
 import { accepts, baseName, checkOptions, defaults, stem, type FileItem, type Options, type ToolDef } from '@jt/core';
 import { duplexOrder, planText, type Slot } from '@jt/engines';
-import { findTool } from '@jt/tools';
+import { findTool, SAMPLES } from '@jt/tools';
 import { useApp } from './context.ts';
 import { DropZone, useDrop } from './Files.tsx';
 import { useT } from './i18n.tsx';
@@ -66,7 +66,7 @@ export default function PdfStudio() {
   const valid = useMemo(() => { if (!tool) return; try { checkOptions(tool, o); } catch (e) { return (e as { l10n: { ko: string; en: string } }).l10n; } }, [tool, o]);
   if (!has) return <div className="jt-home"><header className="jt-head"><div><h1>PDF Studio</h1><p className="jt-lead">{x('쪽을 보면서 순서를 바꾸고, 가리고, 꾸미고, 합칩니다.', 'Reorder, redact, annotate and combine pages while you look at them.')}</p></div></header>
     {locked ? <form className="jt-panel jt-narrow" onSubmit={(e) => { e.preventDefault(); void unlock(); }}><p>{x(`‘${baseName(locked.name)}’에 암호가 걸려 있습니다. 암호를 풀 권한이 있는 문서만 여세요.`, `“${baseName(locked.name)}” is password-protected. Only open documents you are allowed to unlock.`)}</p><div className="j-field"><label className="j-field__label" htmlFor="pw">{x('PDF 암호', 'PDF password')}</label><input id="pw" type="password" className="j-input" autoComplete="off" value={pw} aria-invalid={!!pwBad || undefined} aria-describedby={pwBad ? 'pwbad' : undefined} onChange={(e) => { setPw(e.target.value); setPwBad(''); }} />{pwBad && <p className="j-field__error" id="pwbad" role="alert">{pwBad}</p>}</div><div className="j-actions"><button className="j-btn" disabled={!pw || !!busy}>{x('열기', 'Open')}</button><button type="button" className="j-btn j-btn--ghost" onClick={() => { setLocked(undefined); setPw(''); }}>{x('취소', 'Cancel')}</button></div></form>
-      : <DropZone def={{ ...findTool('pdf-organize')!, companions: [] }} onAdd={add} over={over} />}{opening && <p role="status">{x('여는 중', 'Opening')}</p>}<p className="jt-note"><Ico name="shield" size={18} />{x('파일은 이 기기에서만 처리합니다. 원본은 그대로 두고, 저장하면 새 파일이 생깁니다.', 'Files stay on this device. The original is untouched and saving makes a new file.')}</p></div>;
+      : <DropZone def={{ ...findTool('pdf-organize')!, companions: [] }} onAdd={add} over={over} sample={SAMPLES['pdf-organize'].files} />}{opening && <p role="status">{x('여는 중', 'Opening')}</p>}<p className="jt-note"><Ico name="shield" size={18} />{x('파일은 이 기기에서만 처리합니다. 원본은 그대로 두고, 저장하면 새 파일이 생깁니다.', 'Files stay on this device. The original is untouched and saving makes a new file.')}</p></div>;
 
   const areaKey = tool && AREA[tool.id]; const areaLines = areaKey ? String(o[areaKey] ?? '').split('\n').filter(Boolean) : []; const areas = areaLines.flatMap((l, i) => { const m = /^(\d+):([\d.]+),([\d.]+),([\d.]+),([\d.]+)/.exec(l.replace(/\s/g, '')); return m && Number(m[1]) === at + 1 ? [{ i, x: +m[2], y: +m[3], w: +m[4], h: +m[5] }] : []; }); const label = (i: number) => x(`${i + 1}쪽`, `Page ${i + 1}`);
   const marks = doc.srcs.flatMap((s, f) => s.marks.map((m) => ({ ...m, leaf: doc.leaves.findIndex((l) => l.file === f && l.page === m.page) })));

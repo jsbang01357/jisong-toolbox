@@ -1,0 +1,1 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>군고구마 굽기</title></head><body><nav>메뉴</nav><h1>군고구마 굽기</h1><p>오븐을 <strong>200도</strong>로 데우고 <a href="https://example.com/oven">50분</a> 굽는다.</p><table><tr><th>크기</th><th>시간</th></tr><tr><td>작은 것</td><td>40분</td></tr><tr><td>큰 것</td><td>60분</td></tr></table><ul><li>젓가락이 쑥 들어가면 다 된 것</li></ul></body></html>
