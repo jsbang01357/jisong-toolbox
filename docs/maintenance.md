@@ -16,9 +16,17 @@
 
 `npm audit`가 `exceljs` 아래의 `unzipper`와 `uuid`를 지적한다. 툴박스는 exceljs의 브라우저판만 쓰고 여기에는 `unzipper`가 들어가지 않으며, ZIP은 `packages/engines/src/zip.ts`가 직접 푼다. `npm audit fix --force`는 exceljs를 1.7로 되돌리므로 쓰지 않는다.
 
+## CleanText 함수 맞추기
+
+CleanText에서 고친 뒤 `npm run sync:cleantext -- <경로> <커밋>`으로 가져온다. `packages/cleantext/src/index.ts`와 README를 뺀 파일은 손으로 고치지 않는다. 시험이 해시를 견준다.
+
+## 화면 기준 그림
+
+일부러 화면을 바꿨으면 `npx playwright test visual --update-snapshots`로 다시 만들고, 바뀐 그림을 눈으로 본다. macOS에서만 견준다.
+
 ## 판 올리기
 
-`package.json`, `apps/desktop/src-tauri/tauri.conf.json`, `apps/desktop/src-tauri/Cargo.toml`의 `version`을 함께 바꾼다.
+`package.json`(앱과 패키지의 것까지), `apps/desktop/src-tauri/tauri.conf.json`, `apps/desktop/src-tauri/Cargo.toml`의 `version`을 함께 바꾼다.
 
 ## 문제가 생기면
 
@@ -32,6 +40,8 @@
 
 ## 알려진 제한
 
-- 큰 파일은 메모리에 통째로 올린다. 앱은 파일당 1GB, 이미지는 1억 화소까지다.
+- 나눠 읽는 도구를 뺀 나머지는 파일을 메모리에 통째로 올린다(1GB까지). 이미지는 1억 화소까지다. [재 본 크기](audit/performance.md)
+- 일부 macOS에서는 Apple 글자 인식이 앱을 켜고 한 번만 되고 그 뒤로 시스템 오류를 낸다. macOS 27.2에서 앱 밖의 Swift 프로그램으로도 같았다. 자동 설정은 Tesseract로 넘어가고 알린다. 첫 번째 읽기가 15초 넘게 걸리면 이 경우를 의심한다.
+- 작업 큐는 창의 메모리에만 있다.
 - Intel판을 Rosetta로 돌리면 Apple 글자 인식이 되지 않는다. 자동 설정에서는 Tesseract로 넘어가고 알린다. 실제 Intel Mac에서는 아직 확인하지 못했다.
 - 웹에서 탭 두 개를 열고 설정을 함께 바꾸면 나중에 바꾼 것이 남는다.

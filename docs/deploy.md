@@ -52,4 +52,6 @@ Intel용은 `rustup target add x86_64-apple-darwin` 뒤 `npm run build -w @jt/de
 npm run selftest -w @jt/desktop
 ```
 
-실제 .app 안에서 도구 52개, 설치된 Pandoc, Apple 글자 인식, 워크플로우, 파일 권한, 저장을 돌리고 `SELFTEST OK`를 찍는다.
+`-- --quick`은 도구를 건너뛰고 앱 기능만, `-- --intel`은 Intel판을 Rosetta로 본다.
+
+실제 .app 안에서 도구 93개, 큰 파일, 폴더 자동 처리, (있으면) BookFrame, 설치된 Pandoc, Apple 글자 인식, 워크플로우, 파일 권한, 저장을 돌리고 `SELFTEST OK`를 찍는다.
