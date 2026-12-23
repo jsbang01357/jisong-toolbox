@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Budget, glob, JobQueue, parseGraph, parseWorkflow, planGraph, runGraph, textFile, toGraph, type Exec, type FileItem, type Graph, type ToolDef } from '@jt/core';
+import { Budget, glob, JobQueue, parseGraph, parseWorkflow, planGraph, runGraph, textFile, toGraph, toMessage, type Exec, type FileItem, type Graph, type ToolDef } from '@jt/core';
 import { findTool, PRESETS } from '@jt/tools';
 
 const tool = (id: string, accepts: ToolDef['accepts'], out: string[], mode: 'each' | 'all' = 'each'): ToolDef => ({ id, category: 'dev', name: { ko: id, en: id }, desc: { ko: '', en: '' }, keywords: '', engine: 'x', accepts, mode, options: [], support: { web: 'full', desktop: 'full', cli: 'full' }, produces: () => out as never, run: async () => ({ files: [] }) });
@@ -35,3 +35,5 @@ describe('작업 큐와 메모리 예산', () => {
   it('일시정지 중에 취소하면 끝난다', async () => { const q = new JobQueue(1); let at!: () => void; const started = new Promise<void>((r) => { at = r; }); const id = q.add({ title: 'a', run: async (h) => { await new Promise((r) => setTimeout(r, 5)); at(); await h.gate(); return { ...ok, cancelled: h.signal.aborted }; } }); q.pause(id); expect(q.jobs[0].state).toBe('paused'); await started; q.cancel(id); await wait(q, () => q.jobs[0].state === 'cancelled'); });
   it('예산을 넘으면 기다린다', async () => { const b = new Budget(100); const s = new AbortController().signal; const r1 = await b.acquire(80, 0, s); let got = false; const p = b.acquire(50, 0, s).then((r) => { got = true; return r; }); await Promise.resolve(); expect(got).toBe(false); expect(b.state.waiting).toBe(1); r1(); (await p)(); const big = await b.acquire(1000, 0, s); expect(b.state.running).toBe(1); big(); const c = new AbortController(); const h = await b.acquire(90, 0, s); const w = b.acquire(90, 0, c.signal); c.abort(); await expect(w).rejects.toThrow(); h(); expect(b.state).toEqual({ used: 0, running: 0, waiting: 0 }); });
 });
+
+it('공간과 메모리가 모자라면 무엇을 할지 말한다', () => { for (const m of ["Failed to execute 'write' on 'FileSystemSyncAccessHandle': No space available for this operation", 'ENOSPC: no space left on device', 'disk-full']) expect(toMessage(new Error(m))).toMatchObject({ code: 'disk-full' }); expect(toMessage(new RangeError('Array buffer allocation failed')).code).toBe('memory'); });

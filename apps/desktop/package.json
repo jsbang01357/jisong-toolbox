@@ -1,1 +1,1 @@
-{ "name": "@jt/desktop", "version": "0.1.0", "private": true, "type": "module", "scripts": { "ui": "vite build", "ui:dev": "vite --host 127.0.0.1 --port 5181", "dev": "tauri dev", "build": "tauri build", "selftest": "node selftest.mjs", "tauri": "tauri" } }
+{ "name": "@jt/desktop", "version": "2.0.0", "private": true, "type": "module", "scripts": { "ui": "vite build", "ui:dev": "vite --host 127.0.0.1 --port 5181", "dev": "tauri dev", "build": "tauri build", "selftest": "node selftest.mjs", "tauri": "tauri" } }

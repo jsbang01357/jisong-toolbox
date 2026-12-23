@@ -61,6 +61,8 @@ export const toMessage = (e: unknown): { code: string; message: L10n } => {
   const x = e as { code?: string; l10n?: L10n; message?: string } | undefined;
   if (x?.l10n) return { code: x.code ?? 'error', message: x.l10n };
   const m = x?.message ?? String(e);
+  if (/quota|no space|ENOSPC|disk-full/i.test(`${(e as Error)?.name} ${m}`)) return { code: 'disk-full', message: L('결과를 담을 공간이 모자랍니다. 디스크를 비우거나 파일을 나눠서 해 주세요. 브라우저의 시크릿 창은 큰 결과를 담지 못하니 보통 창이나 Mac 앱을 써 주세요.', 'There is not enough space for the result. Free up disk space or split the file. Private windows cannot hold large results; use a normal window or the Mac app.') };
+  if (/out of memory|allocation failed|Invalid array length|Array buffer allocation/i.test(m)) return { code: 'memory', message: L('메모리가 모자랍니다. 파일을 나누거나 Mac 앱, 명령줄을 써 주세요.', 'Not enough memory. Split the file, or use the Mac app or the command line.') };
   return { code: 'internal', message: L(`처리하지 못했습니다: ${m}`, `Could not process the file: ${m}`) };
 };
 

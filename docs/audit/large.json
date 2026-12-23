@@ -1,0 +1,156 @@
+{
+  "SHA-256 10MB": {
+    "ms": 229,
+    "rssMB": 120,
+    "exit": 0,
+    "outMB": 0
+  },
+  "ZIP 만들기 10MB": {
+    "ms": 317,
+    "rssMB": 168,
+    "exit": 0,
+    "outMB": 12
+  },
+  "파일 나누기 10MB": {
+    "ms": 140,
+    "rssMB": 132,
+    "exit": 0,
+    "outMB": 12
+  },
+  "CSV → JSON 10MB": {
+    "ms": 631,
+    "rssMB": 573,
+    "exit": 0,
+    "outMB": 28.9
+  },
+  "CSV → TSV 10MB": {
+    "ms": 464,
+    "rssMB": 341,
+    "exit": 0,
+    "outMB": 10.8
+  },
+  "줄 중복 제거 10MB": {
+    "ms": 291,
+    "rssMB": 216,
+    "exit": 0,
+    "outMB": 10.5
+  },
+  "SHA-256 100MB": {
+    "ms": 787,
+    "rssMB": 131,
+    "exit": 0,
+    "outMB": 0
+  },
+  "ZIP 만들기 100MB": {
+    "ms": 2092,
+    "rssMB": 158,
+    "exit": 0,
+    "outMB": 100
+  },
+  "파일 나누기 100MB": {
+    "ms": 665,
+    "rssMB": 137,
+    "exit": 0,
+    "outMB": 100
+  },
+  "CSV → JSON 100MB": {
+    "ms": 6453,
+    "rssMB": 1021,
+    "exit": 0,
+    "outMB": 273
+  },
+  "CSV → TSV 100MB": {
+    "ms": 3366,
+    "rssMB": 565,
+    "exit": 0,
+    "outMB": 103.1
+  },
+  "줄 중복 제거 100MB": {
+    "ms": 3283,
+    "rssMB": 658,
+    "exit": 0,
+    "outMB": 100.6
+  },
+  "SHA-256 500MB": {
+    "ms": 3956,
+    "rssMB": 138,
+    "exit": 0,
+    "outMB": 0
+  },
+  "ZIP 만들기 500MB": {
+    "ms": 11245,
+    "rssMB": 174,
+    "exit": 0,
+    "outMB": 500.1
+  },
+  "파일 나누기 500MB": {
+    "ms": 2559,
+    "rssMB": 141,
+    "exit": 0,
+    "outMB": 500
+  },
+  "CSV → JSON 500MB": {
+    "ms": 31276,
+    "rssMB": 728,
+    "exit": 0,
+    "outMB": 1346.7
+  },
+  "CSV → TSV 500MB": {
+    "ms": 15474,
+    "rssMB": 608,
+    "exit": 0,
+    "outMB": 512.7
+  },
+  "줄 중복 제거 500MB": {
+    "ms": 14982,
+    "rssMB": 1409,
+    "exit": 0,
+    "outMB": 500.4
+  },
+  "취소 (500MB CSV를 바꾸는 중)": {
+    "ms": 291,
+    "exit": 130
+  },
+  "SHA-256 1024MB": {
+    "ms": 10075,
+    "rssMB": 138,
+    "exit": 0,
+    "outMB": 0
+  },
+  "ZIP 만들기 1024MB": {
+    "ms": 22671,
+    "rssMB": 209,
+    "exit": 0,
+    "outMB": 1024.2
+  },
+  "파일 나누기 1024MB": {
+    "ms": 6007,
+    "rssMB": 189,
+    "exit": 0,
+    "outMB": 1024
+  },
+  "CSV → JSON 1024MB": {
+    "ms": 72502,
+    "rssMB": 939,
+    "exit": 0,
+    "outMB": 2737.7
+  },
+  "CSV → TSV 1024MB": {
+    "ms": 29907,
+    "rssMB": 584,
+    "exit": 0,
+    "outMB": 1049
+  },
+  "작은 글 1,000개 정리": {
+    "ms": 366,
+    "rssMB": 105,
+    "exit": 0,
+    "outMB": 0
+  },
+  "파일 10,000개 목록": {
+    "ms": 913,
+    "rssMB": 141,
+    "exit": 0,
+    "outMB": 0.9
+  }
+}

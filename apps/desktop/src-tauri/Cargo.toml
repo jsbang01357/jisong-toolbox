@@ -1,7 +1,7 @@
 [package]
 name = "jisong-toolbox"
 license = "GPL-2.0-or-later"
-version = "0.2.0"
+version = "2.0.0"
 edition = "2021"
 rust-version = "1.82"
 publish = false

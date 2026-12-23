@@ -1,7 +1,7 @@
 {
   "$schema": "../../../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Jisong Toolbox",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "identifier": "dev.jisong.toolbox",
   "build": { "beforeBuildCommand": "npm run ui", "beforeDevCommand": "npm run ui:dev", "devUrl": "http://127.0.0.1:5181", "frontendDist": "../dist" },
   "app": {

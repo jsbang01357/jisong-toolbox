@@ -4,7 +4,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, mkdirSync, mkdtempSync, openSync, readdirSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-const root = path.resolve(import.meta.dirname, '..'), jt = path.join(root, 'apps/cli/dist/jt.mjs'); const arg = (k: string) => { const i = process.argv.indexOf(k); return i < 0 ? undefined : process.argv[i + 1]; }; const max = Number(arg('--max') ?? 1024); const dir = mkdtempSync(path.join(tmpdir(), 'jt-bench-')); const MB = 1048576; const res: Record<string, unknown> = {};
+const root = path.resolve(import.meta.dirname, '..'), jt = path.join(root, 'apps/cli/dist/jt.mjs'); const arg = (k: string) => { const i = process.argv.indexOf(k); return i < 0 ? undefined : process.argv[i + 1]; }; const max = Number(arg('--max') ?? 100); const dir = mkdtempSync(path.join(tmpdir(), 'jt-bench-')); const MB = 1048576; const res: Record<string, unknown> = {};
 const fill = (name: string, mb: number, part: (i: number) => Buffer) => { const p = path.join(dir, name); const f = openSync(p, 'w'); let n = 0; for (let i = 0; n < mb * MB; i++) n += writeSync(f, part(i)); closeSync(f); return p; };
 const noise = Buffer.alloc(4 * MB); for (let i = 0, s = 12345; i < noise.length; i++) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; noise[i] = s >>> 24; }
 const rows = (i: number) => Buffer.from(`${i ? '' : '번호,이름,도시,값\n'}${Array.from({ length: 20000 }, (_, k) => `${i * 20000 + k},사람${k % 5000},서울특별시,${(k * 7) % 1000}.5`).join('\n')}\n`);
