@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { countText, findPlain, headings, markUp, replaceRanges } from '@jt/core';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { RULE_FILES, SKIP_DIRS, countText, findPlain, headings, markUp, replaceRanges } from '@jt/core';
 describe('편집 화면의 글 다루기', () => {
   it('제목만 찾는다', () => { const s = '---\ntitle: "# 아님"\n---\n# 하나 {#a}\n\n```sh\n# 주석\n```\n\n둘\n---\n\n- 목록\n---\n\n### **셋** [링크](x) ##\n#태그\n'; const h = headings(s); expect(h.map((x) => [x.level, x.text])).toEqual([[1, '하나'], [2, '둘'], [3, '셋 링크']]); for (const x of h) expect(s.slice(x.at).split('\n')[0]).toContain(x.text.split(' ')[0]); expect(headings('~~~~\n# 가\n~~~\n# 나\n~~~~\n# 다').map((x) => x.text)).toEqual(['다']); expect(headings('')).toEqual([]); });
   it('글자를 센다', () => { expect(countText('가나 다\n\n👍 ab')).toMatchObject({ chars: 10, noSpace: 6, words: 3, lines: 3, paragraphs: 2, sheets: 1 }); expect(countText('')).toMatchObject({ chars: 0, lines: 0, paragraphs: 0, sheets: 0 }); });
   it('찾고 바꾼다', () => { const s = 'Abc abc İabc'; const r = findPlain(s, 'ABC'); expect(r.map(([a, b]) => s.slice(a, b))).toEqual(['Abc', 'abc', 'abc']); expect(replaceRanges(s, r, '$1')).toBe('$1 $1 İ$1'); expect(findPlain(s, 'abc', true)).toHaveLength(2); expect(findPlain('aaa', 'aa')).toHaveLength(1); });
   it('표시를 붙였다 뗀다', () => { const a = markUp('가나다', 1, 2, 'bold'); expect(a.text).toBe('가**나**다'); expect(markUp(a.text, a.from, a.to, 'bold').text).toBe('가나다'); const l = markUp('하나\n둘\n', 0, 4, 'list'); expect(l.text).toBe('- 하나\n- 둘\n'); expect(markUp(l.text, 0, l.to, 'list').text).toBe('하나\n둘\n'); expect(markUp('## 하나', 3, 3, 'h1').text).toBe('# 하나'); expect(markUp('본문[^1]\n\n[^1]: 가', 2, 2, 'note').text).toBe('본문[^2][^1]\n\n[^1]: 가\n\n[^2]: \n'); const t = markUp('앞', 1, 1, 'table'); expect(t.text).toBe('앞\n\n| 항목 | 값 |\n| --- | --- |\n|  |  |\n'); expect(t.text.slice(t.from, t.to)).toBe('항목'); });
 });
+describe('Rust와 같은 목록', () => { it('소스 폴더에서 건너뛸 이름이 같다', () => { const rs = readFileSync(path.join(import.meta.dirname, '../../apps/desktop/src-tauri/src/files.rs'), 'utf8'); const list = (n: string) => JSON.parse(`[${new RegExp(`const ${n}: \\[&str; \\d+\\] = \\[([^\\]]+)\\]`).exec(rs)![1]}]`).sort(); expect(list('SKIP_DIRS')).toEqual([...SKIP_DIRS].sort()); expect(list('RULE_FILES')).toEqual([...RULE_FILES].sort()); }); });

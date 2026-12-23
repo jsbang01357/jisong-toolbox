@@ -2,8 +2,8 @@
 import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFRef, PDFStream, PDFString, type PDFObject } from '@cantoo/pdf-lib';
 import { fail, L, ToolError, type FileItem, type ToolContext, type View } from '@jt/core';
 import { encodeImage, type Pixels } from './image.ts';
-import { openPdf, savePdf, stripPdfMeta, sweep } from './pdf.ts';
-import { isSigned, pruneFields, readAttachments, readMarks, shownSize, writeMarks, type Box } from './pdfedit.ts';
+import { openPdf, savePdf, stripPdfMeta, sweep, isSigned } from './pdf.ts';
+import { pruneFields, readAttachments, readMarks, shownSize, writeMarks, type Box } from './pdfedit.ts';
 import { openForReading, pagePieces, renderPage, type Piece } from './pdfjs.ts';
 
 const N = (s: string) => PDFName.of(s);

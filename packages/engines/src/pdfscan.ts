@@ -4,8 +4,8 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { diffWordsWithSpace } from 'diff';
 import { L, type FileItem, type OcrWord, type ToolContext, type View } from '@jt/core';
 import { encodeImage, type Pixels } from './image.ts';
-import { isSigned, readAttachments, readMarks, shownMatrix, shownSize, textOf, viewBox } from './pdfedit.ts';
-import { unpredict } from './pdf.ts';
+import { readAttachments, readMarks, shownMatrix, shownSize, textOf, viewBox } from './pdfedit.ts';
+import { unpredict, isSigned } from './pdf.ts';
 
 const N = (s: string) => PDFName.of(s); 
 const num = (d: PDFDict, k: string) => d.lookupMaybe(N(k), PDFNumber)?.asNumber() ?? 0;

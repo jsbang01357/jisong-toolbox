@@ -3,7 +3,7 @@ import { fail, L, ToolError, type FileItem, type ToolContext } from '@jt/core';
 import { decodeImage, encodeImage, resize, type Pixels } from './image.ts';
 
 export async function openPdf(f: FileItem): Promise<PDFDocument> {
-  try { return await PDFDocument.load(f.bytes, { updateMetadata: false, throwOnInvalidObject: false }); }
+  try { const d = await PDFDocument.load(f.bytes, { updateMetadata: false, throwOnInvalidObject: false }); for (const x of d.getPages()) try { x.getMediaBox(); } catch { x.node.set(PDFName.of('MediaBox'), d.context.obj([0, 0, 612, 792])); } return d; } // 잘린 파일은 열리고도 쪽 목록이 없을 수 있다. 크기가 깨진 쪽은 뷰어들처럼 Letter로 본다
   catch (e) {
     if (e instanceof EncryptedPDFError || /encrypt|password/i.test(String((e as Error).message))) throw new ToolError('pdf-locked', L('암호가 걸린 PDF입니다. ‘PDF 암호 풀기’로 암호를 푼 뒤 넣어 주세요.', 'This PDF is password-protected. Unlock it with "Unlock PDF" first.'));
     throw new ToolError('pdf-damaged', L('PDF가 손상되어 열 수 없습니다.', 'The PDF is damaged and cannot be opened.'));
@@ -23,6 +23,8 @@ export async function unlockPdf(f: FileItem, password: string): Promise<PDFDocum
 const dropOldXref = (d: PDFDocument) => { for (const [r, o] of d.context.enumerateIndirectObjects()) if (o instanceof PDFRawStream && o.dict.get(PDFName.of('Type')) === PDFName.of('XRef')) d.context.delete(r); return d; };
 export const savePdf = async (d: PDFDocument) => new Uint8Array(await dropOldXref(d).save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false }));
 
+export function isSigned(d: PDFDocument): boolean { const f = d.catalog.lookupMaybe(PDFName.of('AcroForm'), PDFDict); const fl = f?.lookupMaybe(PDFName.of('SigFlags'), PDFNumber)?.asNumber() ?? 0; return !!(fl & 1) || d.catalog.has(PDFName.of('Perms')); }
+export const noteSigned = (ctx: ToolContext) => ctx.note('warn', L('전자서명이 있던 PDF입니다. 고친 파일에서는 서명이 무효입니다.', 'The PDF was signed. The signature is no longer valid.'));
 /** '1-3, 5, 8-' 같은 쪽 범위. 적은 순서를 지킨다. */
 export function parsePages(spec: string, total: number): number[] {
   const s = spec.trim(); if (!s) return Array.from({ length: total }, (_, i) => i); const out: number[] = [];
@@ -38,9 +40,9 @@ export async function pickPages(src: PDFDocument, pages: number[]): Promise<PDFD
   const d = await PDFDocument.create({ updateMetadata: false }); for (const p of await d.copyPages(src, pages)) d.addPage(p); return d;
 }
 export async function mergePdfs(ctx: ToolContext, files: FileItem[]): Promise<PDFDocument> {
-  const d = await PDFDocument.create({ updateMetadata: false }); let forms = 0, outlines = 0;
-  for (const [i, f] of files.entries()) { const s = await openPdf(f).catch((e) => { if (e instanceof ToolError) throw new ToolError(e.code, L(`${f.name}: ${e.l10n.ko}`, `${f.name}: ${e.l10n.en}`)); throw e; }); if (s.catalog.has(PDFName.of('AcroForm'))) forms++; if (s.catalog.has(PDFName.of('Outlines'))) outlines++; for (const p of await d.copyPages(s, s.getPageIndices())) d.addPage(p); ctx.progress((i + 1) / files.length); }
-  if (forms) ctx.note('warn', L('입력 양식이 있는 PDF는 합친 뒤 양식이 작동하지 않을 수 있습니다.', 'Form fields may stop working after merging.'));
+  const d = await PDFDocument.create({ updateMetadata: false }); let forms = 0, outlines = 0, signs = 0;
+  for (const [i, f] of files.entries()) { const s = await openPdf(f).catch((e) => { if (e instanceof ToolError) throw new ToolError(e.code, L(`${f.name}: ${e.l10n.ko}`, `${f.name}: ${e.l10n.en}`)); throw e; }); if (isSigned(s)) signs++; if (s.catalog.has(PDFName.of('AcroForm'))) forms++; if (s.catalog.has(PDFName.of('Outlines'))) outlines++; for (const p of await d.copyPages(s, s.getPageIndices())) d.addPage(p); ctx.progress((i + 1) / files.length); }
+  if (signs) noteSigned(ctx); if (forms) ctx.note('warn', L('입력 양식이 있는 PDF는 합친 뒤 양식이 작동하지 않을 수 있습니다.', 'Form fields may stop working after merging.'));
   if (outlines) ctx.note('info', L('책갈피(목차)는 합친 파일로 옮겨지지 않습니다.', 'Bookmarks are not carried into the merged file.'));
   return d;
 }

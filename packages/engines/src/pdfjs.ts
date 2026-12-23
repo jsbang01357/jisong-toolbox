@@ -12,9 +12,15 @@ const nodeCanvas = () => import(/* @vite-ignore */ ['@napi-rs', 'canvas'].join('
 async function makeCanvas(w: number, h: number): Promise<any> { return typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : (await nodeCanvas()).createCanvas(w, h); }
 let node: any; class Factory { create(w: number, h: number) { const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : node.createCanvas(w, h); return { canvas, context: canvas.getContext('2d') }; } reset(c: any, w: number, h: number) { c.canvas.width = w; c.canvas.height = h; } destroy(c: any) { c.canvas.width = c.canvas.height = 0; } }
 
+/** 열린 뒤에 깨진 쪽을 만나면 라이브러리 오류 대신 몇 쪽이 문제인지 알린다. */
+function named(doc: PDFDocumentProxy): PDFDocumentProxy {
+  const get = doc.getPage.bind(doc);
+  doc.getPage = async (n) => { const bad = (e: unknown): never => { if (e instanceof ToolError || (e as Error)?.name === 'AbortError') throw e; throw new ToolError('pdf-damaged', L(`${n}쪽이 손상되어 읽을 수 없습니다.`, `Page ${n} is damaged and cannot be read.`)); }; const p = await get(n).catch(bad); const t = p.getTextContent.bind(p), o = p.getOperatorList.bind(p); p.getTextContent = (a) => t(a).catch(bad); p.getOperatorList = (a) => o(a).catch(bad); return p; };
+  return doc;
+}
 export async function openForReading(ctx: ToolContext, f: FileItem): Promise<PDFDocumentProxy> {
   const p = await pdfjs(); if (typeof OffscreenCanvas === 'undefined') node = await nodeCanvas(); const b = (d: string) => ctx.assets.baseUrl(`pdfjs/${d}`);
-  try { return await p.getDocument({ data: f.bytes.slice(), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, enableXfa: false, verbosity: 0, cMapUrl: b('cmaps'), cMapPacked: true, standardFontDataUrl: b('standard_fonts'), wasmUrl: b('wasm'), iccUrl: b('iccs'), useWorkerFetch: false, CanvasFactory: Factory, ownerDocument: undefined, isOffscreenCanvasSupported: typeof OffscreenCanvas !== 'undefined' } as any).promise; }
+  try { return named(await p.getDocument({ data: f.bytes.slice(), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, enableXfa: false, verbosity: 0, cMapUrl: b('cmaps'), cMapPacked: true, standardFontDataUrl: b('standard_fonts'), wasmUrl: b('wasm'), iccUrl: b('iccs'), useWorkerFetch: false, CanvasFactory: Factory, ownerDocument: undefined, isOffscreenCanvasSupported: typeof OffscreenCanvas !== 'undefined' } as any).promise); }
   catch (e) { const n = (e as Error).name; if (n === 'PasswordException') throw new ToolError('pdf-locked', L('암호가 걸린 PDF입니다. 암호를 풀어 다시 저장한 뒤 넣어 주세요.', 'This PDF is password-protected. Remove the password first.')); throw new ToolError('pdf-damaged', L('PDF가 손상되어 열 수 없습니다.', 'The PDF is damaged and cannot be opened.')); }
 }
 export async function renderPage(doc: PDFDocumentProxy, index: number, dpi: number): Promise<Pixels> {

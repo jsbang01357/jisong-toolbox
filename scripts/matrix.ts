@@ -4,7 +4,7 @@ import path from 'node:path';
 import { t, type Kind, type Support } from '@jt/core';
 import { CATEGORIES, PRESETS, TOOLS } from '@jt/tools';
 const root = path.resolve(import.meta.dirname, '..'); const S: Record<Support, string> = { full: '✅', limited: '🔶', none: '❌' };
-const tests = ['document', 'pdf', 'image', 'data', 'workflow'].map((f) => readFileSync(path.join(root, `tests/integration/${f}.test.ts`), 'utf8')).join(); const e2e = readFileSync(path.join(root, 'tests/e2e/tools.spec.ts'), 'utf8');
+const tests = ['document', 'pdf', 'image', 'data', 'workflow', 'stream', 'pdfstudio', 'docstudio', 'prep', 'graphs', 'bookframe', 'medical', 'golden', 'security'].map((f) => readFileSync(path.join(root, `tests/integration/${f}.test.ts`), 'utf8')).join(); const e2e = readFileSync(path.join(root, 'tests/e2e/tools.spec.ts'), 'utf8');
 const kinds = (l: Kind[] | 'any') => (l === 'any' ? '모든 파일' : l.length ? l.join(', ') : '입력란');
 let out = `# 도구 현황\n\n\`npm run matrix\`로 만드는 파일이다. 도구 정의(\`packages/tools/src\`)를 고친 뒤 다시 만든다.\n\n- ✅ 모두 됨 · 🔶 제한이 있음 · ❌ 안 됨\n- 통합 시험은 Node에서 실제 파일을 변환해 내용을 확인하고, 화면 시험은 배포와 같은 보안 설정의 Chrome에서 돌린다. macOS 앱 시험은 실제 .app 안에서 모든 도구를 돌린다(방법은 [배포 안내](docs/deploy.md)).\n\n`;
 let n = 0;

@@ -10,7 +10,7 @@ export function parseCsv(ctx: ToolContext, f: FileItem, delimiter = ''): Rows {
   const r = Papa.parse<string[]>(text.replace(/^\ufeff/, ''), { delimiter: delimiter || (f.kind === 'tsv' ? '\t' : ''), skipEmptyLines: 'greedy' });
   const q = r.errors.find((e) => e.type === 'Quotes'); if (q) fail('csv', `${(q.row ?? 0) + 1}행의 따옴표가 닫히지 않았습니다.`, `Unclosed quote on row ${(q.row ?? 0) + 1}.`);
   if (!r.data.length) fail('empty', '표에 내용이 없습니다.', 'The table is empty.');
-  const w = r.data[0].length, odd = r.data.filter((x) => x.length !== w).length; if (odd) ctx.note('warn', L(`열 개수가 첫 행(${w}개)과 다른 행이 ${odd}개 있습니다.`, `${odd} rows have a different number of columns than the first row (${w}).`));
+  const w = r.data[0].length, odd = r.data.filter((x) => x.length !== w).length; if (odd) ctx.note('warn', L(`열 개수가 첫 행(${w}개)과 다른 행이 ${odd}개 있습니다. 넘치는 값은 버리지 않습니다.`, `${odd} rows have a different number of columns than the first row (${w}). Extra values are kept.`));
   return r.data;
 }
 export const toCsv = (rows: Rows, o: { delimiter?: string; quoteAll?: boolean; guard?: boolean } = {}) => `${Papa.unparse(o.guard ? rows.map((r) => r.map((c) => (/^[=+@\t\r]|^-(?!\d)/.test(c) ? `'${c}` : c))) : rows, { delimiter: o.delimiter ?? ',', quotes: !!o.quoteAll, newline: '\r\n' })}\r\n`;
@@ -20,8 +20,17 @@ export const typed = (s: string): string | number | boolean | null => (s === '' 
 export function rowsToObjects(ctx: ToolContext, rows: Rows, types: boolean): Record<string, unknown>[] {
   const seen = new Map<string, number>(); const head = rows[0].map((h, i) => { const k = h.trim() || `column${i + 1}`; const n = (seen.get(k) ?? 0) + 1; seen.set(k, n); return n > 1 ? `${k}_${n}` : k; });
   if ([...seen.values()].some((n) => n > 1)) ctx.note('warn', L('이름이 같은 열이 있어 뒤에 번호를 붙였습니다.', 'Duplicate column names were numbered.'));
-  return rows.slice(1).map((r) => { const o = Object.create(null); head.forEach((h, i) => { const v = r[i] ?? ''; o[h] = types ? typed(v) : v; }); return o; });
+  // 첫 행보다 긴 행의 값도 버리지 않는다
+  return rows.slice(1).map((r) => { const o = Object.create(null); head.forEach((h, i) => { const v = r[i] ?? ''; o[h] = types ? typed(v) : v; }); for (let i = head.length; i < r.length; i++) if (r[i] !== '') { let k = `column${i + 1}`; while (k in o) k += '_'; o[k] = types ? typed(r[i]) : r[i]; } return o; });
 }
+/** 한 객체 안에 같은 이름이 두 번 나오는 곳의 수. 표준 파서는 마지막 값만 남기고 말없이 버린다. */
+export function repeatedKeys(text: string): number {
+  let n = 0, last: string | undefined; const st: (Set<string> | null)[] = [];
+  for (const [t] of text.matchAll(/"(?:[^"\\]|\\.)*"|[{}[\],:]/g)) { if (t === '{') st.push(new Set()); else if (t === '[') st.push(null); else if (t === '}' || t === ']') st.pop(); else if (t === ':' && last !== undefined) { const top = st.at(-1); if (top) { if (top.has(last)) n++; top.add(last); } } last = t[0] === '"' ? (t.includes('\\') ? String(JSON.parse(t)) : t.slice(1, -1)) : undefined; }
+  return n;
+}
+/** 겹친 이름을 알린다. kept면 결과에도 그대로 남아 있다. */
+export function noteRepeated(ctx: ToolContext, text: string, kept = false) { const n = repeatedKeys(text); if (n) ctx.note('warn', kept ? L(`같은 이름이 겹친 곳이 ${n}군데 있습니다. 값은 그대로 두었지만, 많은 프로그램이 마지막 것만 읽습니다.`, `${n} keys are repeated inside the same object. They were kept, but most programs read only the last one.`) : L(`같은 이름이 겹친 곳이 ${n}군데 있어 마지막 값만 담았습니다.`, `${n} keys are repeated inside the same object. Only the last value of each was kept.`)); }
 const cell = (v: unknown): string => (v === null || v === undefined ? '' : typeof v === 'object' ? stringify(v, 0) : String(v));
 export function objectsToRows(ctx: ToolContext, data: unknown): Rows {
   let v = data; if (v && typeof v === 'object' && !Array.isArray(v)) { const arrays = Object.values(v).filter(Array.isArray); v = arrays.length === 1 ? arrays[0] : [v]; }

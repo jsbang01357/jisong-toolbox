@@ -27,6 +27,7 @@
     "test:e2e": "playwright test",
     "fixtures": "npx tsx scripts/fixtures.ts",
     "matrix": "npx tsx scripts/matrix.ts",
+    "audit": "npx tsx scripts/audit.ts",
     "bench": "npx tsx scripts/bench.ts",
     "licenses": "node scripts/licenses.mjs"
   },
