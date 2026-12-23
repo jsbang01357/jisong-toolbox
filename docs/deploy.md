@@ -12,11 +12,13 @@ cd apps/web && npx wrangler deploy
 
 `npm run build`는 `dist`를 새로 만들므로 `npm run downloads`를 꼭 그 뒤에 돌린다. `release/`의 DMG를 20MB씩 나눠 싣고(Cloudflare 정적 파일은 하나에 25MiB까지), Worker가 받을 때 이어 붙인다.
 
-확인할 것:
+배포한 뒤 실제 주소를 시험한다. 모든 도구, 앱 내려받기, 외부 요청이 없는지까지 본다.
 
-1. `https://toolbox.jisong.dev`에서 Word → Markdown을 한 번 해 본다.
-2. 개발자 도구에서 응답 헤더에 `content-security-policy`가 있는지 본다.
-3. **그다음에** jisong_cloud를 배포한다. 거꾸로 하면 jCloud의 툴박스 링크가 잠시 끊긴다.
+```bash
+JT_URL=https://toolbox.jisong.dev npm run test:e2e
+```
+
+**그다음에** jisong_cloud를 배포한다. 거꾸로 하면 jCloud의 툴박스 링크가 끊긴다.
 
 되돌리기는 `npx wrangler rollback`이다. 저장된 데이터가 없어 다른 조치가 필요 없다.
 

@@ -21,7 +21,10 @@ const engines: Engines = {
   base, versions: __ENGINES__,
   ...(offline ? {
     async cached() { const c = await caches.open('jt-engines'); let have = 0; for (const x of list) if (await c.match(x.url)) have++; return { have, total: list.length }; },
-    async downloadAll(on) { await navigator.serviceWorker.ready; const c = await caches.open('jt-engines'); const total = list.reduce((n, x) => n + x.size, 0); let done = 0; for (const x of list) { if (!(await c.match(x.url))) await c.add(x.url); done += x.size; on(done, total); } for (const p of __PDFJS__) await fetch(base + p); },
+    async downloadAll(on) { await navigator.serviceWorker.ready; const c = await caches.open('jt-engines'); const SMALL = 20_000, total = list.reduce((n, x) => n + x.size, 0) + __PDFJS__.length * SMALL; let done = 0; for (const x of list) { if (!(await c.match(x.url))) await c.add(x.url); done += x.size; on(done, total); } 
+      // 작은 파일이 200개라 하나씩 받으면 40초 가까이 걸린다. 응답은 끝까지 읽어야 다음 요청이 밀리지 않는다.
+      const rest = [...__PDFJS__]; await Promise.all(Array.from({ length: 8 }, async () => { for (let p; (p = rest.shift()); ) { const r = await fetch(base + p); if (!r.ok) throw new Error(`HTTP ${r.status}`); await r.arrayBuffer(); done += SMALL; on(done, total); } }));
+    },
   } : {}),
 };
 if (offline) void navigator.serviceWorker.register(new URL('sw.js', document.baseURI)).catch(() => {});
