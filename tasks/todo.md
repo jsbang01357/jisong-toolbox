@@ -7,13 +7,13 @@
 - [x] macOS 앱: 폴더 처리, 결과 폴더, Finder 빠른 동작, 메뉴 막대, 설치된 Pandoc, Apple 글자 인식
 - [x] 정규표현식 5초 제한 (웹, 앱, CLI)
 - [x] 워크플로우 5개와 편집기, 명령줄 `jt`
-- [x] jisong_cloud의 도구모음을 툴박스 링크로 교체 (배포 전)
+- [x] jisong_cloud의 도구모음을 툴박스 링크로 교체
 - [x] 단위·통합·화면 시험, 실제 .app 안 점검
+- [x] toolbox.jisong.dev 배포, Mac 앱 내려받기, jisong_cloud 배포
+- [x] 저장소 라이선스 GPL-2.0-or-later
 
 ## 언니가 정할 일
 
-- [ ] 저장소 라이선스 (내장 Pandoc이 GPL-2.0-or-later)
-- [ ] 웹 배포, 그다음 jisong_cloud 배포 (순서 중요)
 - [ ] 앱을 다른 Mac에 나눠 줄지. 그렇다면 Developer ID 인증서
 
 ## 나중에

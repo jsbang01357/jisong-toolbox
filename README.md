@@ -35,4 +35,4 @@ npm run dev           # 웹 앱 http://127.0.0.1:5180
 
 ## 라이선스
 
-내장 Pandoc은 GPL-2.0-or-later다. 이 앱을 다른 사람에게 배포한다면(웹 공개 포함) 저장소 전체도 GPL과 맞는 라이선스로 내는 것이 안전하다. 아직 이 저장소의 라이선스는 정하지 않았다. 들어 있는 다른 저작물은 `apps/web/public/THIRD_PARTY_NOTICES.txt`에 있다.
+[GPL-2.0-or-later](LICENSE). 내장 Pandoc이 GPL-2.0-or-later라 저장소도 같은 라이선스로 낸다. 들어 있는 다른 저작물은 `apps/web/public/THIRD_PARTY_NOTICES.txt`에 있다.
