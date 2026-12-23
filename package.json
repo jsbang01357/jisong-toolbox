@@ -14,6 +14,7 @@
   "scripts": {
     "assets": "node scripts/assets.mjs",
     "sync:jds": "node scripts/sync-jds.mjs",
+    "sync:cleantext": "node scripts/sync-cleantext.mjs",
     "dev": "npm run dev -w @jt/web",
     "build": "npm run build -w @jt/web",
     "downloads": "node scripts/downloads.mjs",

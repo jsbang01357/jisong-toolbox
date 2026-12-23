@@ -45,7 +45,7 @@ export type OptionDef = OptionBase & (
   | { type: 'file'; accept: Kind[] }
 );
 
-export type Category = 'document' | 'pdf' | 'image' | 'text' | 'data' | 'dev' | 'prep';
+export type Category = 'document' | 'pdf' | 'image' | 'text' | 'data' | 'dev' | 'prep' | 'medical';
 export type Platform = 'web' | 'desktop' | 'cli';
 export type Support = 'full' | 'limited' | 'none';
 

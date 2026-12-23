@@ -1,0 +1,11 @@
+{
+  "project": "cleantext",
+  "commit": "4359fb0bb2b32499fec274992a3788883dd87b02",
+  "files": {
+    "constants.ts": "824a286d4ee0dfff03587125449796df069c264eb5cea88a7f4e6a89a1719782",
+    "deidentifier.ts": "7271408cfcac27fae533a9de8e9af9f4b02946320e224294fb3f708a1c63a627",
+    "excelExporter.ts": "f9d1c589a675554837467cec0a9457fab851f1c10ced544eaaf27aac6963036d",
+    "labParser.ts": "92ef62b44f376a99b95a807171d53b92b1ec33891c0045cf1fb787a87c3f70dc",
+    "textCleaner.ts": "fcaa8a9658f93dc9473cb59194577414e4533360961f86f16a0d63b556dcd3e1"
+  }
+}
