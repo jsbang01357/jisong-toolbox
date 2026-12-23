@@ -14,3 +14,4 @@ tests/.out/
 *.tsbuildinfo
 /apps/desktop/src-tauri/target-check/
 /release/
+.vitest/

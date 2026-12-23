@@ -49,11 +49,16 @@ function blankFontRef(d: PDFDocument): PDFRef {
 }
 const pdfStr = (s: string) => PDFString.of(s);
 const hexText = (s: string) => { let o = ''; for (let i = 0; i < s.length; i++) o += s.charCodeAt(i).toString(16).padStart(4, '0'); return o; };
+/** 낱말마다 상자 높이가 조금씩 달라, 같은 줄은 기준선과 크기를 맞춘다. 그대로 두면 읽을 때 한 줄이 여러 줄로 갈라진다. 다음 낱말을 덮는 폭도 잘라 낸다. */
+export function alignLines(words: OcrWord[]): OcrWord[] {
+  const lines: OcrWord[][] = []; for (const w of words) { const l = lines.at(-1); const p = l?.at(-1); const over = p ? Math.min(p.y + p.h, w.y + w.h) - Math.max(p.y, w.y) : 0; if (l && p && w.x > p.x && over > Math.min(p.h, w.h) * 0.5) l.push(w); else lines.push([w]); }
+  const mid = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1]; return lines.flatMap((l) => { const h = mid(l.map((w) => w.h)), end = mid(l.map((w) => w.y + w.h)); return l.map((w, i) => ({ ...w, y: end - h, h, w: Math.max(0.001, Math.min(w.w, (l[i + 1]?.x ?? Infinity) - w.x)) })); });
+}
 export class TextLayer {
   private font: PDFRef; constructor(private d: PDFDocument) { this.font = blankFontRef(d); }
   /** 낱말마다 그림 속 자리와 같은 폭으로 투명 글자를 놓는다. */
   add(p: PDFPage, words: OcrWord[]) {
-    if (!words.length) return; const [W, H] = shownSize(p); const m = shownMatrix(p); const ops = words.filter((w) => w.text.trim()).map((w) => { const t = `${w.text} `; const size = Math.max(1, w.h * H * 0.85); const wide = 100 * ((w.w * W) / (w.text.length * 0.5 * size)); return `${wide.toFixed(2)} Tz /F ${size.toFixed(2)} Tf 1 0 0 1 ${(w.x * W).toFixed(2)} ${((1 - w.y - w.h) * H + w.h * H * 0.18).toFixed(2)} Tm <${hexText(t)}> Tj`; });
+    if (!words.length) return; const [W, H] = shownSize(p); const m = shownMatrix(p); const ops = alignLines(words.filter((w) => w.text.trim())).map((w) => { const t = `${w.text} `; const size = Math.max(1, w.h * H * 0.85); const wide = 100 * ((w.w * W) / (w.text.length * 0.5 * size)); return `${wide.toFixed(2)} Tz /F ${size.toFixed(2)} Tf 1 0 0 1 ${(w.x * W).toFixed(2)} ${((1 - w.y - w.h) * H + w.h * H * 0.18).toFixed(2)} Tm <${hexText(t)}> Tj`; });
     const c = this.d.context; const form = c.register(c.flateStream(`BT 3 Tr\n${ops.join('\n')}\nET`, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, W, H], Matrix: m, Resources: { Font: { F: this.font } } })); p.node.normalize(); const key = p.node.newXObject('JTText', form); p.node.addContentStream(c.register(c.flateStream(`q ${key} Do Q`)));
   }
 }

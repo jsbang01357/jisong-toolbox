@@ -1,7 +1,7 @@
 import { L, ToolError, type Category, type L10n, type ToolDef } from '@jt/core';
 import { dataTools } from './data.ts'; import { devTools } from './dev.ts'; import { documentTools } from './document.ts'; import { docStudioTools } from './docstudio.ts'; import { imageTools } from './image.ts'; import { pdfTools } from './pdf.ts';
 import { pdfStudioTools } from './pdfstudio.ts'; import { prepTools } from './prep.ts'; import { textTools } from './text.ts';
-export * from './presets.ts';
+export * from './presets.ts'; export * from './graphs.ts';
 
 export const TOOLS: ToolDef[] = [...documentTools, ...docStudioTools, ...pdfTools, ...pdfStudioTools, ...imageTools, ...textTools, ...dataTools, ...devTools, ...prepTools];
 const byId = new Map(TOOLS.map((x) => [x.id, x]));
