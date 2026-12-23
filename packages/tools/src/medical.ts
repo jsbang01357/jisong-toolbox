@@ -1,5 +1,5 @@
 import { decodeText, fail, textFile, type FileItem, type ToolDef, type View } from '@jt/core';
-import { deidentifyText, generateExcelBlob, parseLabText, qualRowsToTsv, rowsToTsv, runFullTextCleaning } from '@jt/cleantext';
+import { deidentifyText, parseLabText, runFullTextCleaning } from '@jt/cleantext';
 import { RULES, scanText } from '@jt/engines';
 import { ALL, b, bool, count, L, outText, sel, suffix } from './helpers.ts';
 
@@ -18,7 +18,7 @@ export const medicalTools: ToolDef[] = [
   { ...base, id: 'lab-table', name: L('검사 결과 → 표', 'Lab results → table'), desc: L('붙여 넣은 검사 결과를 검사명, 결과값, 단위, 참고치로 나눠 Excel이나 표로 만듭니다.', 'Split pasted lab results into name, value, unit and reference, then export to Excel or a table.'), keywords: 'lab 검사결과 혈액검사 cbc 엑셀 emr cleantext 의료', heavy: true, engine: 'CleanText + ExcelJS',
     options: [sel('to', L('형식', 'Format'), 'xlsx', [['xlsx', 'Excel'], ['tsv', L('TSV (붙여넣기용)', 'TSV (for pasting)')]]), bool('original', L('원문을 시트에 함께 넣기', 'Include the original text as a sheet'), true, { showIf: (o) => o.to === 'xlsx', hint: L('나중에 원본과 견줄 수 있습니다. 결과를 남에게 줄 때는 끄세요.', 'Lets you compare later. Turn off before sharing.') })], produces: (_k, o) => [o.to === 'tsv' ? 'tsv' : 'xlsx'],
     notice: L(`${POLICY.ko} 자동으로 읽은 값입니다. 진료에 쓰기 전에 원본과 견주세요.`, `${POLICY.en} Values are read automatically; compare with the source before clinical use.`), sample: '[진검]  응급혈액\n채혈: 2026-04-05 17:48\n검사명  결과값  단위  참고치\n(응급)WBC  9.13  ×10³/㎕  4~10\n(응급)RBC  3.27 ▼  ×10^6/㎕  4.2~6.3',
-    async run(ctx, [f], o) {
+    async run(ctx, [f], o) { const { generateExcelBlob, qualRowsToTsv, rowsToTsv } = await import('@jt/cleantext/excel');
       const t = body(f); const { rows, qualRows, unparsedLines, reportLines } = parseLabText(t); if (!rows.length && !qualRows.length) fail('no-labs', '검사 결과로 읽을 수 있는 줄이 없습니다. 검사명, 결과값, 단위, 참고치가 있는 부분을 함께 붙여 넣어 주세요.', 'No lab results were found. Paste the part with name, value, unit and reference.');
       if (unparsedLines.length) ctx.note('warn', L(`읽지 못한 줄이 ${unparsedLines.length}개 있습니다. 원본에서 확인하세요.${o.to === 'xlsx' ? ' Unparsed 시트에 모았습니다.' : ''}`, `${unparsedLines.length} lines could not be read. Check them in the source.${o.to === 'xlsx' ? ' They are in the Unparsed sheet.' : ''}`)); if (reportLines.length) ctx.note('info', L(`판독문과 소견 ${reportLines.length}줄은 표에 넣지 않았습니다.`, `${reportLines.length} lines of report text were left out of the table.`));
       const files = o.to === 'xlsx' ? [{ name: suffix(f, '_labs', 'xlsx'), kind: 'xlsx' as const, bytes: new Uint8Array(await (await generateExcelBlob(rows, qualRows, b(o, 'original') ? t : '', unparsedLines, reportLines)).arrayBuffer()) }] : [...(rows.length ? [textFile(suffix(f, '_labs', 'tsv'), `${rowsToTsv(rows)}\n`, 'tsv')] : []), ...(qualRows.length ? [textFile(suffix(f, '_labs_qual', 'tsv'), `${qualRowsToTsv(qualRows)}\n`, 'tsv')] : [])];

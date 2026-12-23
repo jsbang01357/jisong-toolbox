@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
-import { deidentifyText, generateExcelBlob, parseLabText, runFullTextCleaning } from '@jt/cleantext';
+import { deidentifyText, parseLabText, runFullTextCleaning } from '@jt/cleantext';
+import { generateExcelBlob } from '@jt/cleantext/excel';
 import { koNotes, ok, root, run, str, txt } from '../env.ts';
 // 모두 지어낸 자료다. 실제 환자 기록은 쓰지 않는다.
 const dir = path.join(root, 'packages/cleantext/src'); const book = async (b: Uint8Array) => { const w = new ExcelJS.Workbook(); await w.xlsx.load(b as unknown as ArrayBuffer); return w; }; const table = (r: { views: unknown[] }) => (r.views as { type: string; rows: string[][] }[]).filter((v) => v.type === 'table');

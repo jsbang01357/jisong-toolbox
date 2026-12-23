@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 const fx = (...n: string[]) => n.map((x) => path.join(import.meta.dirname, '../fixtures', x)); const out = '.jt-out';
 
@@ -41,3 +41,5 @@ test('한 번 받아 두면 인터넷 없이도 변환한다', async ({ page, co
 });
 for (const scheme of ['light', 'dark'] as const) test(`접근성 검사 (${scheme})`, async ({ page }) => { await page.emulateMedia({ colorScheme: scheme }); for (const p of ['/', '/#/t/md-to-pdf', '/#/t/text-diff', '/#/w', '/#/w/word-md-pdf', '/#/queue', '/#/studio/pdf', '/#/studio/doc', '/#/studio/ai', '/#/settings', '/#/mac']) { await page.goto(p); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); const r = await new AxeBuilder({ page }).analyze(); expect(r.violations.map((v) => `${p} ${v.id}: ${v.nodes[0].html.slice(0, 160)}`)).toEqual([]); } });
 test('좁은 화면에서 넘치지 않고 메뉴를 열 수 있다', async ({ page }) => { await page.setViewportSize({ width: 375, height: 780 }); for (const p of ['/', '/#/t/md-to-pdf', '/#/t/text-diff', '/#/w', '/#/w/word-md-pdf', '/#/queue', '/#/studio/pdf', '/#/studio/doc', '/#/studio/ai', '/#/settings', '/#/mac']) { await page.goto(p); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), p).toBeLessThanOrEqual(0); } await expect(page.locator('.j-sidebar nav')).toBeHidden(); await page.getByRole('button', { name: '메뉴' }).click(); await page.locator('nav a[href="#/c/pdf"]').click(); await expect(page.locator('.j-sidebar nav')).toBeHidden(); await expect(page.getByRole('heading', { level: 1 })).toHaveText('PDF'); });
+
+test('작업자와 첫 화면이 다시 무거워지지 않는다', () => { test.skip(!!process.env.JT_URL); const d = path.join(import.meta.dirname, '../../apps/web/dist/assets'); const size = (re: RegExp) => Math.max(...readdirSync(d).filter((n) => re.test(n)).map((n) => statSync(path.join(d, n)).size)) / 1024; expect(size(/^worker-.*\.js$/)).toBeLessThan(1900); expect(size(/^index-.*\.js$/)).toBeLessThan(300); });

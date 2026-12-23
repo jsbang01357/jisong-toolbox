@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { zipSync } from 'fflate';
 import type { FileItem } from '@jt/core';
-import { readZip } from '@jt/engines';
+import { ignoreRules, readZip } from '@jt/engines';
 import { nodeHost } from '@jt/engines/node.ts';
 import { fixture, makeExec, ok, run, str, txt } from '../env.ts';
 const g = (n: string): FileItem => ({ ...fixture(`golden/${n}`), name: n }); const dec = new TextDecoder(); const enc = new TextEncoder();
@@ -22,5 +22,7 @@ describe('압축', () => {
 });
 describe('개인정보와 오류', () => {
   it('오류 문구에 파일 내용이 없다', async () => { const s = '비밀문장_가나다라_9988'; for (const [id, f] of [['json-format', str(`{"a": ${s}`, 'json')], ['json-yaml', str(`a: [${s}`, 'yaml')], ['csv-json', str('')], ['docx-to-md', { name: 'x.docx', kind: 'docx', bytes: enc.encode(s) } as FileItem], ['bib-convert', str(`@article{${s}`, 'bib')], ['lab-table', str(s)], ['ai-chats', str(`{"${s}":1}`, 'json')]] as const) { const r = await run(id, [f as FileItem]).catch((e) => ({ errors: [{ message: { ko: String(e.l10n?.ko ?? e.message) } }] })); for (const e of r.errors) expect(e.message.ko, id).not.toContain('9988'); } });
+  it('남이 쓴 무시 규칙으로 멈추게 할 수 없다', () => { const t = performance.now(); const x = ignoreRules([{ dir: '', text: `${'*a'.repeat(40)}*b\n${'**/a'.repeat(30)}\n[a-\n[z-a]` }]); expect(x(`${'a'.repeat(400)}`)).toBe(false); expect(performance.now() - t).toBeLessThan(500); });
+  it('무시 규칙이 git과 같게 맞는다', () => { const c: [string, string, boolean][] = [['*.log', 'a/b.log', true], ['/x', 'a/x', false], ['/x', 'x', true], ['build/', 'a/build/c.js', true], ['build/', 'build', false], ['a/**/b', 'a/b', true], ['a/**/b', 'a/x/y/b', true], ['a/**', 'a/x/y', true], ['**/c', 'x/c', true], ['f?o', 'foo', true], ['f?o', 'f/o', false], ['[!a]x', 'bx', true], ['[!a]x', 'ax', false], ['[a-c]x', 'cx', true], ['a*/z', 'ab/z', true], ['a*/z', 'a/b/z', false], ['\\#a', '#a', true], ['ab', 'xab', false], ['*.log\n!k.log', 'k.log', false]]; for (const [r, p, want] of c) expect(ignoreRules([{ dir: '', text: r }])(p), `${r} ↔ ${p}`).toBe(want); expect(ignoreRules([{ dir: 'sub/', text: '/x' }])('sub/x')).toBe(true); });
   it('되돌아가는 정규표현식은 사용자 규칙에서도 멈춘다', async () => { const r = await run('regex-test', [str('ab')], { pattern: '(' }); expect(r.errors).toHaveLength(1); });
 });

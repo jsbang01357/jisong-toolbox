@@ -35,10 +35,24 @@ export function maskText(text: string, hits: { start: number; end: number; rule:
 export function customRules(spec: string): Rule[] { return spec.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 20).map((l, i) => { const m = /^([^=/\s]{1,30})\s*=\s*(.+)$/.exec(l); const src = m ? m[2] : l; let re: RegExp; try { re = new RegExp(src, 'gmu'); } catch { return fail('regex', `${i + 1}번째 규칙의 정규표현식이 잘못되었습니다.`, `Rule ${i + 1} is not a valid regular expression.`); } const n = m?.[1] ?? `규칙${i + 1}`; return { id: `custom-${i + 1}`, name: L(n, n), mask: `[${n.toUpperCase()}]`, re }; }); }
 
 // ── 저장소 컨텍스트
+/** 무시 규칙은 남이 쓴 글이라 정규표현식으로 바꾸지 않는다. 별표가 많아도 걸리는 시간이 길이에 비례한다. */
+type Bit = { t: 'lit'; c: string } | { t: 'one' | 'seg' | 'any' | 'dirs' } | { t: 'set'; x: RegExp };
+function bits(p: string): Bit[] | undefined {
+  const out: Bit[] = [];
+  for (let i = 0; i < p.length; i++) { const c = p[i];
+    if (c === '*' && p[i + 1] === '*') { if (p[i + 2] === '/') { out.push({ t: 'dirs' }); i += 2; } else { out.push({ t: 'any' }); i++; } } else if (c === '*') out.push({ t: 'seg' }); else if (c === '?') out.push({ t: 'one' });
+    else if (c === '[' && p.indexOf(']', i + 2) > 0) { const e = p.indexOf(']', i + 2); try { out.push({ t: 'set', x: new RegExp(`^[${p.slice(i + 1, e).replace(/^!/, '^').replace(/[\\[]/g, '\\$&')}]$`) }); } catch { return undefined; } i = e; } else out.push({ t: 'lit', c: c === '\\' && i + 1 < p.length ? p[++i] : c }); }
+  return out;
+}
+function fits(list: Bit[], s: string): boolean {
+  let at = new Uint8Array(s.length + 1); at[0] = 1;
+  for (const b of list) { const to = new Uint8Array(s.length + 1); let on = false; for (let i = 0; i <= s.length; i++) { if (b.t === 'any') { on ||= !!at[i]; if (on) to[i] = 1; } else if (b.t === 'seg') { if (i && s[i - 1] === '/') on = false; on ||= !!at[i]; if (on) to[i] = 1; } else if (b.t === 'dirs') { if (at[i] || (on && s[i - 1] === '/')) to[i] = 1; on ||= !!at[i]; } else if (at[i] && i < s.length && (b.t === 'lit' ? s[i] === b.c : s[i] !== '/' && (b.t === 'set' ? b.x.test(s[i]) : true))) to[i + 1] = 1; } at = to; }
+  return !!at[s.length];
+}
 /** .gitignore 규칙. 폴더마다 있는 파일도 그 아래에만 적용한다. */
 export function ignoreRules(files: { dir: string; text: string }[]): (path: string) => boolean {
-  const rules = files.sort((a, b) => a.dir.length - b.dir.length).flatMap(({ dir, text }) => text.split(/\r?\n/).map((l) => l.replace(/(?<!\\)\s+$/, '')).filter((l) => l && !l.startsWith('#')).map((l) => { const no = l.startsWith('!'); let p = no ? l.slice(1) : l; p = p.replace(/^\\([#!])/, '$1'); const only = p.endsWith('/'); if (only) p = p.slice(0, -1); const fixed = p.includes('/'); p = p.replace(/^\//, ''); let re = ''; for (let i = 0; i < p.length; i++) { const c = p[i]; if (c === '*') { if (p[i + 1] === '*') { if (p[i + 2] === '/') { re += '(?:[^/]+/)*'; i += 2; } else { re += '.*'; i++; } } else re += '[^/]*'; } else if (c === '?') re += '[^/]'; else if (c === '[') { const e = p.indexOf(']', i + 2); if (e < 0) re += '\\['; else { re += `[${p.slice(i + 1, e).replace(/^!/, '^').replace(/\\/g, '\\\\')}]`; i = e; } } else if (c === '\\' && i + 1 < p.length) re += p[++i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); else re += c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); } let x: RegExp; try { x = new RegExp(`^${fixed ? '' : '(?:.*/)?'}${re}$`); } catch { return undefined; } return { dir, no, only, x }; }).filter((r) => !!r));
-  const hit = (p: string, isDir: boolean) => { let out = false; for (const r of rules) { if (r.dir && !p.startsWith(r.dir)) continue; if (r.only && !isDir) continue; if (r.x.test(p.slice(r.dir.length))) out = !r.no; } return out; };
+  const rules = files.sort((a, b) => a.dir.length - b.dir.length).flatMap(({ dir, text }) => text.split(/\r?\n/).map((l) => { const t = l.trimEnd(); return t.endsWith('\\') && l.length > t.length ? `${t} ` : t; }).filter((l) => l && !l.startsWith('#')).slice(0, 5000).flatMap((l) => { const no = l.startsWith('!'); let p = no ? l.slice(1) : l; p = p.replace(/^\\([#!])/, '$1'); const only = p.endsWith('/'); if (only) p = p.slice(0, -1); const fixed = p.includes('/'); const list = bits(p.replace(/^\//, '')); return list ? [{ dir, no, only, list: fixed ? list : [{ t: 'dirs' } as Bit, ...list] }] : []; }));
+  const hit = (p: string, isDir: boolean) => { let out = false; for (const r of rules) { if (r.dir && !p.startsWith(r.dir)) continue; if (r.only && !isDir) continue; if (fits(r.list, p.slice(r.dir.length))) out = !r.no; } return out; };
   return (path) => { const parts = path.split('/'); for (let i = 1; i < parts.length; i++) if (hit(parts.slice(0, i).join('/'), true)) return true; return hit(path, false); };
 }
 const SECRET_FILE = /(^|\/)(\.env(\..+)?|\.envrc|\.dev\.vars|.*\.(pem|key|p12|pfx|jks|keystore|crt|cer|der|kdbx|asc|gpg|mobileprovision)|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|\.npmrc|\.pypirc|\.netrc|credentials(\.json)?|secrets?\.(json|ya?ml|toml)|service-account.*\.json|\.htpasswd)$/i;
