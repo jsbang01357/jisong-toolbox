@@ -134,11 +134,25 @@ export async function readDoc(ctx: ToolContext, pd: PandocAdapter, src: FileItem
     const { text, encoding } = decodeText(src.bytes); if (encoding !== 'utf-8') ctx.note('info', L(`${encoding.toUpperCase()}로 저장된 글이라 UTF-8로 바꿔 읽었습니다.`, `The file was read as ${encoding.toUpperCase()} and converted to UTF-8.`));
     input = enc.encode(src.kind === 'txt' ? text.replace(/\r\n?/g, '\n') : text.replace(/^\ufeff/, '')); from = src.kind === 'html' ? 'html' : src.kind === 'xml' ? xmlFormat(text) : READ[src.kind] ?? MD_IN[o.mdIn ?? 'pandoc']; if (['xml', 'opml', 'html'].includes(src.kind)) noEntities(text); if (o.ids && src.kind === 'html') from = 'html'; if (/^(tex|rst|org|adoc)$/.test(src.kind) && INCLUDE.test(text)) ctx.note('warn', L('다른 파일을 불러오는 명령(include, input)은 따르지 않습니다. 그 부분은 빠져 있습니다.', 'Include and input commands are not followed, so those parts are missing.'));
   }
+  const tables: string[] = []; if (src.kind === 'md') { const t = dec.decode(input); if (/^ {0,3}<table[\s>]/im.test(t)) input = enc.encode(liftTables(t, tables)); }
   const r = await pd.convert({ from, to: 'json', input, flags }); let doc: Doc;
   try { doc = JSON.parse(dec.decode(r.output)); } catch { return fail('pandoc', '문서 구조를 읽지 못했습니다.', 'Could not read the document structure.'); }
   if (src.kind === 'epub') doc.blocks = dropNav(doc.blocks);
+  if (tables.length) { const h = JSON.parse(dec.decode((await pd.convert({ from: 'html', to: 'json', input: enc.encode(tables.map((t, i) => `<div id="jt-table-${i}">${t}</div>`).join('\n')), flags: {} })).output)) as Doc; const back = new Map<string, Node[]>(); for (const b of h.blocks) if (b.t === 'Div') back.set(b.c[0][0].replace('jt-table-', ''), b.c[1]); doc.blocks = mapNodes(doc.blocks, (n) => { if (n.t !== 'Para' && n.t !== 'Plain') return undefined; const m = /^jthtmltable(\d+)x$/.exec(plain(n)); return m ? back.get(m[1]) ?? null : undefined; }); }
   if (!doc.blocks.length) fail('empty', '문서에 읽을 수 있는 본문이 없습니다.', 'The document has no readable content.');
   return { doc, media };
+}
+/** 마크다운에 HTML로 쓴 표(칸을 합쳤거나 칸 안에 목록이 있는 표)를 자리표시로 바꿔 둔다. 그대로 두면 칸이 풀려 글만 남는다. 코드 블록 안은 건드리지 않는다. */
+export function liftTables(text: string, out: string[]): string {
+  const res: string[] = []; let fence = '', buf: string[] | undefined, depth = 0;
+  for (const line of text.split('\n')) {
+    const f = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1]; if (!buf && f) { if (!fence) fence = f; else if (f[0] === fence[0] && f.length >= fence.length) fence = ''; }
+    if (!buf && !fence && /^ {0,3}<table[\s>]/i.test(line)) { buf = []; depth = 0; }
+    if (!buf) { res.push(line); continue; }
+    buf.push(line); depth += (line.match(/<table[\s>]/gi)?.length ?? 0) - (line.match(/<\/table\s*>/gi)?.length ?? 0);
+    if (depth <= 0) { const all = buf.join('\n'), cut = all.toLowerCase().lastIndexOf('</table') + all.slice(all.toLowerCase().lastIndexOf('</table')).indexOf('>') + 1; res.push('', `jthtmltable${out.length}x`, '', all.slice(cut)); out.push(all.slice(0, cut)); buf = undefined; }
+  }
+  if (buf) res.push(...buf); return res.join('\n');
 }
 const INCLUDE = /^\s*(\\(input|include|subfile|lstinputlisting|verbatiminput)\b|\.\. include::|#\+INCLUDE:|include::)/im;
 /** 문서 안에서 스스로 늘어나거나 바깥 파일을 가리키는 XML 개체는 읽지 않는다(XXE, billion laughs). */

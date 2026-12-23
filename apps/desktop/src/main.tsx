@@ -43,6 +43,6 @@ const platform: AppPlatform = {
   openUrl: (url) => invoke('open_url', { url }),
   onMenu(cb) { const p = listen<string>('menu', (e) => cb(e.payload)); return () => void p.then((f) => f()); },
 };
-const engines: Engines = { base, versions: __ENGINES__ };
+const engines: Engines = { makeWorker, base, versions: __ENGINES__ };
 if (info.selftest) void import('./selftest.ts').then((m) => m.selftest({ exec, load, platform, arch: info.arch }));
 createRoot(document.getElementById('root')!).render(<StrictMode><App platform={platform} exec={exec} engines={engines} /></StrictMode>);

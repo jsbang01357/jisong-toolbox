@@ -38,7 +38,7 @@ function rawRunner(env: RunnerEnv): Exec {
       const ms = TIME_LIMIT[task.toolId]; const arm = () => { if (ms) { clearTimeout(timer); timer = setTimeout(() => { end(true); no(timedOut(ms)); }, ms); } };
       w.onmessage = ({ data }: MessageEvent<FromWorker>) => {
         if (data.type === 'host') { const f = env.host?.[data.method] as ((...a: unknown[]) => Promise<unknown>) | undefined; const back = (good: boolean, value: unknown) => w.postMessage({ type: 'host', call: data.call, ok: good, value } satisfies ToWorker); (f ? f(...data.args) : Promise.reject(new Error('unavailable'))).then((v) => back(true, v), (e) => back(false, (e as Error)?.message ?? String(e))); return; }
-        if (data.id !== id) return;
+        if (data.type === 'view' || data.id !== id) return;
         if (data.type === 'progress') { if (data.f === 0 && !data.m) arm(); onProgress(data.f, data.m); } else if (data.type === 'done') { end(false); ok(data.result as TaskResult); } else { end(data.code === 'internal' || data.code === 'memory'); no(new ToolError(data.code, data.message)); }
       };
       w.onerror = (e) => { e.preventDefault?.(); end(true); no(new ToolError('worker', L('처리 중에 멈췄습니다. 파일이 너무 크거나 메모리가 부족할 수 있습니다. 나눠서 다시 해 주세요.', 'Processing stopped. The file may be too large or memory ran out. Try splitting it.'))); };

@@ -17,7 +17,7 @@ const platform: AppPlatform = {
 };
 // 엔진은 쓸 때 받는다. 여기서 미리 다 받아 두면 인터넷 없이도 모든 도구가 돈다.
 const list = Object.entries(__ENGINES__).map(([f, e]) => ({ url: `${base}${f}?v=${e.v}`, size: e.size })); const offline = 'caches' in window && 'serviceWorker' in navigator && import.meta.env.PROD;
-const engines: Engines = {
+const engines: Engines = { makeWorker,
   base, versions: __ENGINES__,
   ...(offline ? {
     async cached() { const c = await caches.open('jt-engines'); let have = 0; for (const x of list) if (await c.match(x.url)) have++; return { have, total: list.length }; },

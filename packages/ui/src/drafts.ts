@@ -1,0 +1,4 @@
+/** 켰을 때만 쓰는 초안 보관함. 이 기기의 브라우저 저장소에만 있다. */
+const open = () => new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('jt-drafts', 1); r.onupgradeneeded = () => r.result.createObjectStore('d'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function run<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest): Promise<T> { const db = await open(); try { return await new Promise<T>((ok, no) => { const t = db.transaction('d', mode); const r = f(t.objectStore('d')); t.oncomplete = () => ok(r.result as T); t.onerror = t.onabort = () => no(t.error); }); } finally { db.close(); } }
+export const loadDraft = <T,>(k: string) => run<T | undefined>('readonly', (s) => s.get(k)); export const saveDraft = (k: string, v: unknown) => run<void>('readwrite', (s) => s.put(v, k)); export const dropDrafts = () => run<void>('readwrite', (s) => s.clear());

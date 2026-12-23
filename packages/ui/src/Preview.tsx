@@ -7,10 +7,11 @@ import { headOf } from './intake.ts';
 
 export const canPreview = (f: FileItem) => (f.ref && !TEXT_KINDS.includes(f.kind) ? f.ref.type === 'blob' && (f.kind === 'pdf' || IMAGE_KINDS.includes(f.kind)) : true) && (TEXT_KINDS.includes(f.kind) || IMAGE_KINDS.includes(f.kind) || ['pdf', 'docx', 'epub', 'xlsx', 'ico'].includes(f.kind));
 const useUrl = (f: FileItem, on: boolean) => { const [u, set] = useState<string>(); useEffect(() => { if (!on) return; const x = URL.createObjectURL(f.ref?.type === 'blob' ? f.ref.blob.slice(0, f.ref.size, MIME[f.kind]) : new Blob([f.bytes as BlobPart], { type: MIME[f.kind] })); set(x); return () => URL.revokeObjectURL(x); }, [f, on]); return u; };
-const FRAME_CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:">`;
+export const FRAME_CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:">`;
+export const FRAME_CSS = 'body{font:16px/1.7 Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif;margin:20px;color:#19243a;background:#fff;word-break:keep-all;overflow-wrap:break-word}table{border-collapse:collapse}td,th{border:1px solid #cdd7e6;padding:.35em .7em}pre,code{background:#f2f5fa;border-radius:4px}pre{padding:1em;overflow:auto}img{max-width:100%}blockquote{margin-left:0;padding-left:1em;border-left:3px solid #cdd7e6}';
 /** 문서에서 꺼낸 HTML은 스크립트, 링크 이동, 외부 요청이 모두 막힌 틀 안에서만 보여 준다. */
 export function SafeHtml({ html, title }: { html: string; title: string }) {
-  const doc = /<html/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + FRAME_CSP) : `<!doctype html><head>${FRAME_CSP}<style>body{font:16px/1.7 Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif;margin:20px;color:#19243a;background:#fff;word-break:keep-all;overflow-wrap:break-word}table{border-collapse:collapse}td,th{border:1px solid #cdd7e6;padding:.35em .7em}pre,code{background:#f2f5fa;border-radius:4px}pre{padding:1em;overflow:auto}img{max-width:100%}blockquote{margin-left:0;padding-left:1em;border-left:3px solid #cdd7e6}</style></head><body>${html}</body>`;
+  const doc = /<html/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + FRAME_CSP) : `<!doctype html><head>${FRAME_CSP}<style>${FRAME_CSS}</style></head><body>${html}</body>`;
   return <iframe className="jt-frame" title={title} sandbox="" srcDoc={doc} />;
 }
 /** 앞부분만 잘라 읽으면 끝 글자가 깨질 수 있어 너그럽게 읽는다. */

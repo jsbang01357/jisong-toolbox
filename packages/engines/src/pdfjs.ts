@@ -24,6 +24,17 @@ export async function renderPage(doc: PDFDocumentProxy, index: number, dpi: numb
   await page.render({ canvas: null, canvasContext: g, viewport: vp, background: '#fff' } as any).promise; const d = g.getImageData(0, 0, w, h); page.cleanup(); canvas.width = canvas.height = 0;
   return { width: w, height: h, data: new Uint8ClampedArray(d.data.buffer, d.data.byteOffset, d.data.byteLength) };
 }
+/** 화면에 보여 줄 한 쪽. width는 만들 그림의 너비(px), turn은 더 돌릴 각도다. 작업자 안에서만 쓴다. */
+export async function drawPage(doc: PDFDocumentProxy, index: number, width: number, turn = 0): Promise<ImageBitmap> {
+  const page = await doc.getPage(index + 1); const rotation = (page.rotate + turn + 360) % 360; const one = page.getViewport({ scale: 1, rotation }); const scale = Math.min(width / one.width, Math.sqrt(24_000_000 / (one.width * one.height))); const vp = page.getViewport({ scale, rotation }); const canvas = new OffscreenCanvas(Math.max(1, Math.round(vp.width)), Math.max(1, Math.round(vp.height))); const g = canvas.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height);
+  await page.render({ canvas: null, canvasContext: g, viewport: vp, background: '#fff' } as any).promise; page.cleanup(); return canvas.transferToImageBitmap();
+}
+export interface Sketch { pages: [number, number][]; marks: { title: string; level: number; page?: number }[] }
+/** 쪽 크기(보이는 방향, pt)와 책갈피만 읽는다. */
+export async function sketch(doc: PDFDocumentProxy): Promise<Sketch> {
+  const pages: Sketch['pages'] = []; for (let i = 1; i <= doc.numPages; i++) { const v = (await doc.getPage(i)).getViewport({ scale: 1 }); pages.push([v.width, v.height]); }
+  const marks: Sketch['marks'] = []; const walk = async (l: any[], level: number): Promise<void> => { for (const o of l) { if (marks.length >= 3000 || level > 12) return; let page: number | undefined; try { const d = typeof o.dest === 'string' ? await doc.getDestination(o.dest) : o.dest; const ref = d?.[0]; page = typeof ref === 'number' ? ref : ref ? await doc.getPageIndex(ref) : undefined; } catch { /* 끊긴 책갈피는 쪽 없이 보여 준다 */ } marks.push({ title: String(o.title ?? ''), level, page }); if (o.items?.length) await walk(o.items, level + 1); } }; try { await walk((await doc.getOutline()) ?? [], 0); } catch { /* 책갈피가 망가져도 쪽은 보여 준다 */ } return { pages, marks };
+}
 export interface Line { text: string; size: number; y: number; x: number }
 /** 글자 조각을 줄로 모은다. 낱말 사이가 벌어진 곳에만 칸을 넣고, 세로 간격이 크면 문단을 나눈다. */
 export async function pageLines(doc: PDFDocumentProxy, index: number): Promise<Line[]> {

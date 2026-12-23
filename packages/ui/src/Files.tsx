@@ -8,16 +8,16 @@ import type { Dropped } from './platform.ts';
 import { canPreview, Preview } from './Preview.tsx';
 
 /** 창 어디에 놓아도 받는다. 웹은 브라우저 이벤트를, 앱은 Finder 이벤트를 쓴다. */
-export function useDrop(on: (d: Dropped) => void) {
+export function useDrop(on: (d: Dropped) => void, source = false) {
   const { platform } = useApp(); const [over, setOver] = useState(false); const cb = useRef(on); cb.current = on;
   useEffect(() => {
-    if (platform.onFiles) return platform.onFiles((d) => cb.current(d), setOver);
+    if (platform.onFiles) return platform.onFiles((d) => cb.current(d), setOver, source);
     let depth = 0; const has = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
     const enter = (e: DragEvent) => { if (has(e)) { depth++; setOver(true); } }, leave = (e: DragEvent) => { if (has(e) && --depth <= 0) { depth = 0; setOver(false); } }, move = (e: DragEvent) => { if (has(e)) e.preventDefault(); };
-    const drop = async (e: DragEvent) => { if (!has(e)) return; e.preventDefault(); depth = 0; setOver(false); cb.current(await fromDrop(e.dataTransfer!)); };
+    const drop = async (e: DragEvent) => { if (!has(e)) return; e.preventDefault(); depth = 0; setOver(false); cb.current(await fromDrop(e.dataTransfer!, source)); };
     addEventListener('dragenter', enter); addEventListener('dragleave', leave); addEventListener('dragover', move); addEventListener('drop', drop);
     return () => { removeEventListener('dragenter', enter); removeEventListener('dragleave', leave); removeEventListener('dragover', move); removeEventListener('drop', drop); };
-  }, [platform]);
+  }, [platform, source]);
   return over;
 }
 export const extList = (d?: ToolDef) => (!d || d.accepts === 'any' ? undefined : [...d.accepts, ...(d.companions ?? [])].flatMap((k) => (k === 'jpeg' ? ['.jpg', '.jpeg'] : k === 'yaml' ? ['.yaml', '.yml'] : k === 'html' ? ['.html', '.htm'] : k === 'md' ? ['.md', '.markdown'] : k === 'tiff' ? ['.tif', '.tiff'] : k === 'heic' ? ['.heic', '.heif'] : [`.${EXTENSION[k]}`])).join(','));
@@ -25,12 +25,12 @@ export function DropZone({ def, onAdd, over, compact }: { def?: ToolDef; onAdd: 
   const { x } = useT(); const { platform, toast } = useApp(); const file = useRef<HTMLInputElement>(null), dir = useRef<HTMLInputElement>(null); const [busy, setBusy] = useState(false);
   useEffect(() => { dir.current?.setAttribute('webkitdirectory', ''); }, []);
   const run = async (p: Promise<Dropped | undefined>) => { setBusy(true); try { const r = await p; if (r) onAdd(r); } catch (e) { toast(x(`열지 못했습니다: ${(e as Error).message ?? e}`, `Could not open: ${(e as Error).message ?? e}`)); } finally { setBusy(false); } };
-  const open = (folder: boolean) => { if (platform.open) void run(platform.open({ folder, multiple: true })); else (folder ? dir : file).current?.click(); };
+  const open = (folder: boolean) => { if (platform.open) void run(platform.open({ folder, multiple: true, source: def?.source })); else (folder ? dir : file).current?.click(); };
   const kinds = !def || def.accepts === 'any' ? x('모든 파일', 'Any file') : def.accepts.map((k) => EXTENSION[k].toUpperCase()).join(', ');
   return <div className={`j-upload jt-drop${compact ? ' jt-drop--sm' : ''}`} data-over={over || undefined}>
     {!compact && <Ico name="upload" size={28} />}<strong>{over ? x('여기에 놓으세요', 'Drop here') : x('파일이나 폴더를 끌어다 놓으세요', 'Drop files or folders')}</strong>{!compact && <span className="jt-muted">{kinds}</span>}
     <div className="j-actions"><button type="button" className="j-btn j-btn--secondary j-btn--sm" data-open disabled={busy} aria-busy={busy || undefined} onClick={() => open(false)}>{x('파일 고르기', 'Choose files')}</button><button type="button" className="j-btn j-btn--ghost j-btn--sm" disabled={busy} onClick={() => open(true)}><Ico name="folder" size={18} />{x('폴더 고르기', 'Choose folder')}</button></div>
-    <input ref={file} type="file" multiple hidden tabIndex={-1} data-file accept={extList(def)} aria-label={x('파일 고르기', 'Choose files')} onChange={async (e) => { const i = e.target; if (i.files?.length) await run(fromInput(i.files)); i.value = ''; }} /><input ref={dir} type="file" multiple hidden tabIndex={-1} aria-label={x('폴더 고르기', 'Choose folder')} onChange={async (e) => { const i = e.target; if (i.files?.length) await run(fromInput(i.files)); i.value = ''; }} />
+    <input ref={file} type="file" multiple hidden tabIndex={-1} data-file accept={extList(def)} aria-label={x('파일 고르기', 'Choose files')} onChange={async (e) => { const i = e.target; if (i.files?.length) await run(fromInput(i.files, def?.source)); i.value = ''; }} /><input ref={dir} type="file" multiple hidden tabIndex={-1} aria-label={x('폴더 고르기', 'Choose folder')} onChange={async (e) => { const i = e.target; if (i.files?.length) await run(fromInput(i.files, def?.source)); i.value = ''; }} />
   </div>;
 }
 export function FileList({ files, set, def }: { files: FileItem[]; set: (f: FileItem[]) => void; def?: ToolDef }) {

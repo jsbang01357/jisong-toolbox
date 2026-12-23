@@ -18,6 +18,7 @@ export class JobQueue {
   private set(s: Slot, p: Partial<QueueJob>) { s.job = { ...s.job, ...p }; this.emit(); }
   private find = (id: number) => this.slots.find((s) => s.job.id === id);
   add(spec: JobSpec): number { const id = ++this.ids; this.slots.push({ spec, ctl: new AbortController(), held: false, job: { id, title: spec.title, detail: spec.detail, link: spec.link, state: 'pending', priority: spec.priority ?? 0, progress: 0, done: 0, total: 0, added: Date.now() } }); this.emit(); this.pump(); return id; }
+  /** 동시에 할 일 수를 바꾼 뒤 부른다. */ kick() { this.pump(); }
   private pump() { for (;;) { if (this.slots.filter((s) => s.job.state === 'running').length >= this.parallel) return; const next = this.slots.filter((s) => s.job.state === 'pending').sort((a, b) => b.job.priority - a.job.priority || a.job.id - b.job.id)[0]; if (!next) return; void this.start(next, next.spec.run); } }
   private async start(s: Slot, run: JobSpec['run']) {
     this.set(s, { state: 'running', started: Date.now(), ended: undefined, error: undefined, progress: 0 }); let at = 0;

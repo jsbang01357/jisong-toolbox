@@ -1,18 +1,28 @@
 /// <reference lib="webworker" />
 // 모든 변환은 이 작업자 안에서 돈다. 취소는 작업자를 통째로 끝내는 방식이라 멈추지 않는 WASM도 확실히 멈춘다.
 import { execTask, hostIo, toMessage, type AssetLoader, type EngineSettings, type HostBridge, type Platform, type Task } from '@jt/core';
-import { gunzip } from '@jt/engines';
+import { drawPage, findText, gunzip, openForReading, pagePieces, sketch } from '@jt/engines';
 import { getTool } from '@jt/tools';
 import { webIo } from './opfs.ts';
 
-export type ToWorker = { type: 'run'; id: number; task: Task; platform: Platform; settings: EngineSettings; native: string[]; session: string; base: string; versions: Record<string, { v: string; size: number }> } | { type: 'host'; call: number; ok: boolean; value: unknown };
-export type FromWorker = { type: 'progress'; id: number; f: number; m?: { ko: string; en: string } } | { type: 'done'; id: number; result: unknown } | { type: 'fail'; id: number; code: string; message: { ko: string; en: string } } | { type: 'host'; call: number; method: keyof HostBridge; args: unknown[] };
+export type ToWorker = { type: 'run'; id: number; task: Task; platform: Platform; settings: EngineSettings; native: string[]; session: string; base: string; versions: Record<string, { v: string; size: number }> } | { type: 'host'; call: number; ok: boolean; value: unknown } | { type: 'view'; call: number; base: string; ask: ViewAsk };
+/** Studio 화면이 쪽을 그려 달라고 부르는 일. 문서를 열어 둔 채 여러 번 답한다. */
+export type ViewAsk = { op: 'open'; id: number; bytes: Uint8Array } | { op: 'draw'; id: number; page: number; width: number; turn: number } | { op: 'find'; id: number; terms: string[] } | { op: 'close'; id: number };
+export type FromWorker = { type: 'progress'; id: number; f: number; m?: { ko: string; en: string } } | { type: 'done'; id: number; result: unknown } | { type: 'fail'; id: number; code: string; message: { ko: string; en: string } } | { type: 'host'; call: number; method: keyof HostBridge; args: unknown[] } | { type: 'view'; call: number; ok: boolean; value: unknown };
 const post = (m: FromWorker, t: Transferable[] = []) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m, t);
 const waiting = new Map<number, { ok: (v: any) => void; no: (e: Error) => void }>(); let calls = 0;
 const host = (method: keyof HostBridge) => (...args: unknown[]) => new Promise<any>((ok, no) => { const call = ++calls; waiting.set(call, { ok, no }); post({ type: 'host', call, method, args }); });
 
+const open = new Map<number, Awaited<ReturnType<typeof openForReading>>>();
+async function view(ask: ViewAsk, base: string): Promise<{ value: unknown; move?: Transferable[] }> {
+  if (ask.op === 'open') { const d = await openForReading({ assets: { baseUrl: (x: string) => `${base}${x}/` } } as Parameters<typeof openForReading>[0], { name: '', kind: 'pdf', bytes: ask.bytes }); open.set(ask.id, d); return { value: await sketch(d) }; }
+  const d = open.get(ask.id); if (ask.op === 'close') { open.delete(ask.id); await d?.loadingTask.destroy(); return { value: undefined }; } if (!d) throw new Error('closed');
+  if (ask.op === 'draw') { const b = await drawPage(d, ask.page, ask.width, ask.turn); return { value: b, move: [b] }; }
+  const out: { page: number; x: number; y: number; w: number; h: number }[] = []; for (let page = 0; page < d.numPages && out.length < 1000; page++) for (const b of findText(await pagePieces(d, page), ask.terms)) out.push({ page, x: b.x, y: b.y, w: b.w, h: b.h }); return { value: out };
+}
 self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
   if (data.type === 'host') { const w = waiting.get(data.call); waiting.delete(data.call); if (data.ok) w?.ok(data.value); else w?.no(new Error(String(data.value))); return; }
+  if (data.type === 'view') { try { const r = await view(data.ask, data.base); post({ type: 'view', call: data.call, ok: true, value: r.value }, r.move); } catch (e) { post({ type: 'view', call: data.call, ok: false, value: toMessage(e) }); } return; }
   const { id, task, platform, settings, native, session, base, versions } = data; let floor = 0;
   const progress = (f: number, m?: { ko: string; en: string }) => { floor = Math.max(floor, f); post({ type: 'progress', id, f: floor, m }); };
   progress(0); // 제한 시간은 스크립트를 다 읽은 지금부터 센다

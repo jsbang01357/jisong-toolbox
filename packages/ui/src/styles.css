@@ -101,3 +101,103 @@ kbd { padding: .1em .4em; border: 1px solid currentColor; border-radius: 4px; fo
 @media (max-width: 870px) { .j-sidebar:not([data-open]) > nav { display: none; } .jt-two { grid-template-columns: minmax(0, 1fr); } .j-sidebar { max-height: 100dvh; } }
 @media (max-width: 480px) { .jt-drop--sm { grid-template-columns: 1fr; } }
 .jt-dmg { display: flex; flex-wrap: wrap; gap: var(--jds-space-4) var(--jds-space-5); } .jt-dmg > div { flex: 1 1 16rem; } .jt-sha { overflow-wrap: anywhere; }
+/* ── Studio */
+.j-content[data-wide] { max-width: none; }
+.jt-gap { margin-top: var(--jds-space-4); }
+.jt-wrap { flex-wrap: wrap; }
+.jt-path { overflow-wrap: anywhere; }
+.jt-wide { max-width: 64rem; }
+.j-link { padding: 0; border: 0; background: none; color: var(--jds-accent-text); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.j-link:disabled { color: var(--jds-text-muted); text-decoration: none; cursor: default; }
+.jt-studio { display: grid; gap: var(--jds-space-3); min-width: 0; }
+.jt-studio > * { min-width: 0; }
+.jt-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.j-content .jt-toolbar h1 { min-width: 0; font-size: var(--jds-text-xl); overflow-wrap: anywhere; }
+.jt-panetabs { display: none; }
+.j-tab[aria-pressed=true] { border-color: var(--jds-accent-text); color: var(--jds-accent-text); }
+.j-tab .j-icon { margin-inline-end: .35rem; vertical-align: -3px; }
+.jt-panes { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr) minmax(17rem, 22rem); gap: var(--jds-space-4); align-items: start; }
+.jt-pane { display: grid; gap: var(--jds-space-3); min-width: 0; align-content: start; }
+.jt-pane > * { min-width: 0; }
+.jt-pane--list, .jt-pane--tools, .jt-pane--out { position: sticky; top: var(--jds-space-3); max-height: calc(100dvh - 2 * var(--jds-space-3)); overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.jt-pane .jt-opts { grid-template-columns: minmax(0, 1fr); }
+.jt-pageacts { display: flex; flex-wrap: wrap; align-items: center; }
+.jt-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: .4rem; max-height: 60dvh; margin: 0; padding: 4px; overflow-y: auto; list-style: none; user-select: none; }
+.jt-thumbs li { position: relative; display: grid; justify-items: center; align-content: end; gap: .2rem; padding: .35rem; border: 2px solid transparent; border-radius: var(--jds-radius-md); font-size: var(--jds-text-sm); font-variant-numeric: tabular-nums; cursor: default; }
+.jt-thumbs li[aria-selected=true] { background: var(--jds-accent-soft); border-color: var(--jds-accent-text); }
+.jt-thumbs li[aria-current] > span { font-weight: var(--jds-weight-bold); color: var(--jds-accent-text); }
+.jt-thumbs li[data-line]::before { content: ''; position: absolute; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--jds-accent-text); }
+.jt-thumbs li[data-line=before]::before { left: -4px; }
+.jt-thumbs li[data-line=after]::before { right: -4px; }
+.jt-page { display: block; width: 100%; background: #fff; box-shadow: 0 0 0 1px var(--jds-line-strong); }
+.jt-thumbs .jt-page { max-height: 8rem; width: auto; max-width: 100%; min-width: 2rem; }
+.jt-marks, .jt-chapters { display: grid; gap: .15rem; max-height: 60dvh; margin: 0; padding: 0; overflow-y: auto; list-style: none; font-size: .9375rem; }
+.jt-marks .j-link { min-height: 28px; text-decoration: none; }
+.jt-marks .j-link:hover { text-decoration: underline; }
+.jt-viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.jt-viewbar .j-input, .jt-viewbar .j-select { min-height: 40px; }
+.jt-pageno { width: 5rem; flex: none; }
+.jt-zoom { width: auto; }
+.jt-pdffind { flex: 1 1 10rem; min-width: 8rem; }
+.jt-pdffind > .j-icon { top: 10px; }
+.jt-sheet { max-height: 82dvh; padding: 0; overflow: auto; border: 1px solid var(--jds-line); border-radius: var(--jds-radius-md); background: var(--jds-surface-2); }
+.jt-sheet__page { position: relative; margin-inline: auto; }
+.jt-sheet__page[data-draw] { cursor: crosshair; touch-action: none; user-select: none; }
+.jt-hit { position: absolute; background: #ffd83366; outline: 1px solid #a07a00; pointer-events: none; }
+.jt-hit[data-on] { background: #ff8a3388; outline: 2px solid #b34700; }
+.jt-area { position: absolute; border: 2px solid #b3261e; background: #b3261e22; }
+.jt-area--hide { border-color: #000; background: #000a; }
+.jt-area button { position: absolute; top: -12px; right: -12px; width: 24px; height: 24px; border: 1px solid #fff; border-radius: 50%; background: #19243a; color: #fff; line-height: 1; cursor: pointer; }
+.jt-pick { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.jt-pick--grid { grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: 0 1.25rem; }
+.jt-pick button { display: block; width: 100%; height: 100%; padding: .55rem .4rem; border: 0; border-top: 1px solid var(--jds-line); background: none; color: var(--jds-text); font: inherit; text-align: left; cursor: pointer; }
+.jt-pick button:hover { background: var(--jds-accent-soft); }
+.jt-pick strong, .jt-pick span { display: block; line-height: 1.4; }
+.jt-seg { display: inline-flex; border: 1px solid var(--jds-line-control); border-radius: var(--jds-field-radius); overflow: hidden; }
+.jt-seg button { min-height: 34px; padding: .25rem .7rem; border: 0; background: var(--jds-surface); color: var(--jds-text); font: inherit; font-size: .875rem; cursor: pointer; }
+.jt-seg button + button { border-left: 1px solid var(--jds-line-control); }
+.jt-seg button[aria-pressed=true] { background: var(--jds-accent-soft); color: var(--jds-accent-text); font-weight: var(--jds-weight-bold); }
+.jt-seg button:focus-visible { outline-offset: -3px; }
+.jt-find-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.jt-find-bar .j-input { flex: 1 1 10rem; min-height: 40px; }
+.jt-format { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 1px solid var(--jds-line); }
+.jt-write__body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--jds-space-3); }
+.jt-write--edit .jt-write__body, .jt-write--view .jt-write__body { grid-template-columns: minmax(0, 1fr); }
+.jt-write__src { position: relative; min-width: 0; }
+.jt-write textarea, .jt-ruler { width: 100%; padding: 1rem; border: 1px solid var(--jds-line-control); font-family: var(--jds-font-body); font-size: 1rem; line-height: 1.75; letter-spacing: normal; white-space: pre-wrap; overflow-wrap: break-word; tab-size: 4; }
+.jt-write textarea, .jt-quick { height: calc(100dvh - 15rem); min-height: 22rem; resize: vertical; }
+.jt-ruler { position: absolute; top: 0; left: 0; height: 0; visibility: hidden; overflow: hidden; pointer-events: none; }
+.jt-chapters li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; border-radius: var(--jds-radius-sm); }
+.jt-chapters li > button { flex: 1 1 6rem; min-height: 36px; padding: .3rem .5rem; border: 0; background: none; color: var(--jds-text); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.jt-chapters li[aria-current] { background: var(--jds-accent-soft); }
+.jt-chapters li[aria-current] > button { color: var(--jds-accent-text); font-weight: var(--jds-weight-bold); }
+.jt-canvas { max-height: 30rem; overflow: auto; border: 1px solid var(--jds-line); border-radius: var(--jds-radius-md); background: var(--jds-surface-2); }
+.jt-canvas > div { position: relative; }
+.jt-canvas > div > svg { position: absolute; inset: 0; pointer-events: none; }
+.jt-canvas > div > svg path { fill: none; stroke: var(--jds-line-strong); stroke-width: 2; }
+.jt-canvas > div > svg path[data-on] { stroke: var(--jds-accent-text); }
+.jt-node { position: absolute; }
+.jt-node > button, .jt-node > div { display: flex; align-items: center; gap: .5rem; width: 100%; height: 100%; padding: .3rem .7rem; border: 1px solid var(--jds-line-control); border-radius: var(--jds-radius-md); background: var(--jds-surface); color: var(--jds-text); font: inherit; font-size: .875rem; line-height: 1.3; text-align: left; }
+.jt-node > button { cursor: pointer; }
+.jt-node > button[aria-pressed=true] { border: 2px solid var(--jds-accent-text); }
+.jt-node > * > span { min-width: 0; }
+.jt-node strong, .jt-node .jt-muted { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.jt-node .jt-muted { font-size: .75rem; -webkit-line-clamp: 1; }
+.jt-node .j-icon { flex: none; color: var(--jds-accent-text); }
+.jt-node[data-bad] > * { border-color: var(--jds-danger); }
+.jt-node[data-state=done] > * { border-color: var(--jds-ok); }
+.jt-node[data-state=running] > * { border-color: var(--jds-accent-text); }
+.jt-node[data-state=failed] > *, .jt-node[data-state=partial] > * { border-color: var(--jds-danger); }
+.jt-node > .jt-port { position: absolute; right: -10px; display: block; width: 20px; height: 20px; margin-top: -10px; padding: 0; border: 5px solid var(--jds-surface-2); border-radius: 50%; background: var(--jds-accent-text); cursor: crosshair; touch-action: none; }
+.jt-next-steps { display: grid; gap: .5rem; }
+.jt-next-steps > .jt-num { flex-wrap: wrap; }
+.jt-next-steps .j-select { width: auto; flex: 0 1 14rem; }
+.jt-kinds { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0; padding: 0; border: 0; }
+.jt-kinds legend { padding: 0; }
+.jt-job { padding: .6rem 0; border-bottom: 1px solid var(--jds-line); }
+.jt-job progress { width: 100%; }
+.jt-job .jt-results { margin-top: .75rem; }
+.jt-state--ok { color: var(--jds-ok); }
+.jt-state--danger, .jt-state--warn { color: var(--jds-danger); }
+@media (max-width: 1280px) { .jt-panes { grid-template-columns: minmax(11rem, 13rem) minmax(0, 1fr); } .jt-pane--tools, .jt-pane--out { grid-column: 1 / -1; position: static; max-height: none; } .jt-pane--tools .jt-opts, .jt-pane--out .jt-opts { grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); } }
+@media (max-width: 760px) { .jt-panetabs { display: flex; } .jt-panes { grid-template-columns: minmax(0, 1fr); } .jt-pane:not([data-now]) { display: none; } .jt-pane--list { position: static; max-height: none; } .jt-write__body { grid-template-columns: minmax(0, 1fr); } .jt-write textarea, .jt-quick { height: 50dvh; } .jt-thumbs { max-height: none; } }

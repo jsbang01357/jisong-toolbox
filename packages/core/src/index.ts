@@ -6,3 +6,4 @@ export * from './io.ts';
 export * from './scheduler.ts';
 export * from './queue.ts';
 export * from './graph.ts';
+export * from './mdtext.ts';
