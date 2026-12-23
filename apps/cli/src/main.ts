@@ -32,13 +32,18 @@ const HELP = `지송 툴박스 명령줄. 파일은 이 컴퓨터 안에서만 �
   --lang <ko|en>        안내 언어
   --json                결과를 JSON으로 출력
   -q, --quiet           진행 상황 숨기기
+  --version             판 번호
 
 끝날 때 돌려주는 값: 0 모두 됨 · 1 일부나 전부 실패 · 2 잘못 부름 · 130 취소
 설치한 BookFrame은 JT_BOOKFRAME에 실행 파일 경로를 적거나 PATH에 두면 책 조판에 씁니다.`;
 
-const { values: v, positionals: a } = parseArgs({ allowPositionals: true, options: { out: { type: 'string', short: 'o' }, set: { type: 'string', multiple: true }, 'set-env': { type: 'string', multiple: true }, 'input-name': { type: 'string' }, report: { type: 'string' }, stdout: { type: 'boolean' }, pandoc: { type: 'string', default: 'auto' }, lang: { type: 'string', default: 'ko' }, json: { type: 'boolean' }, quiet: { type: 'boolean', short: 'q' }, help: { type: 'boolean', short: 'h' } } });
-const lang = v.lang === 'en' ? 'en' : 'ko'; const tr = (x: L10n | string) => t(x, lang); const err = (x: string) => process.stderr.write(`${x}\n`);
-const die = (x: string, code = 2): never => { err(x); process.exit(code); };
+const err = (x: string) => process.stderr.write(`${x}\n`); const die = (x: string, code = 2): never => { err(x); process.exit(code); };
+declare const JT_VERSION: string;
+const parse = () => parseArgs({ allowPositionals: true, options: { version: { type: 'boolean' }, out: { type: 'string', short: 'o' }, set: { type: 'string', multiple: true }, 'set-env': { type: 'string', multiple: true }, 'input-name': { type: 'string' }, report: { type: 'string' }, stdout: { type: 'boolean' }, pandoc: { type: 'string', default: 'auto' }, lang: { type: 'string', default: 'ko' }, json: { type: 'boolean' }, quiet: { type: 'boolean', short: 'q' }, help: { type: 'boolean', short: 'h' } } });
+// 모르는 옵션이나 값이 빠진 옵션은 내부 오류 대신 까닭과 옵션 이름만 알린다.
+const { values: v, positionals: a } = ((): ReturnType<typeof parse> => { try { return parse(); } catch (e) { const name = /'(?:-\w, )?(-[^' <,]*)/.exec((e as Error).message)?.[1] ?? ''; return die((e as { code?: string }).code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION' ? `모르는 옵션입니다: ${name}\njt --help로 옵션을 볼 수 있습니다.` : `옵션을 잘못 적었습니다: ${name}\njt --help로 쓰는 법을 볼 수 있습니다.`); } })();
+if (v.version) { console.log(JT_VERSION); process.exit(0); }
+const lang = v.lang === 'en' ? 'en' : 'ko'; const tr = (x: L10n | string) => t(x, lang);
 const kinds = (d: ToolDef) => (d.accepts === 'any' ? 'any' : d.accepts.join(', ') || '-');
 
 function engines(): string {
@@ -94,7 +99,7 @@ try {
   else if (cmd === 'run') { const d = findTool(rest[0]) ?? die(`없는 도구입니다: ${rest[0] ?? ''}`); const o = await options(d); const i = await inputs(d, rest.slice(1)); await finish(await runJob(d, i.files, o, makeExec(), { signal: ctl.signal, concurrency: lanes(d), onProgress: (p) => progress(p.fraction, p.message) }), i.skipped); }
   else if (cmd === 'workflow') {
     const [sub, name, ...files] = rest; if (sub === 'list') { if (v.json) console.log(JSON.stringify(GRAPHS.map((g) => ({ id: g.id, name: g.name, description: g.description })), null, 2)); else for (const g of GRAPHS) console.log(`  ${g.id.padEnd(24)} ${tr(g.name)}${g.description ? `\n${' '.repeat(27)}${tr(g.description)}` : ''}`); process.exit(0); }
-    if (!['check', 'run', 'migrate'].includes(sub) || !name) die(HELP); const load = async () => parseGraph(await readFile(name, 'utf8'), parseWorkflow); if (sub === 'migrate') { const j = await readFile(name, 'utf8'); if ((JSON.parse(j) as { version?: number }).version === 2) err('이미 새 형식입니다.'); console.log(JSON.stringify(parseGraph(j, (x) => parseWorkflow(x)), null, 2)); process.exit(0); }
+    if (!['check', 'run', 'migrate'].includes(sub) || !name) die(HELP); const load = async () => parseGraph(await readFile(name, 'utf8'), parseWorkflow); if (sub === 'migrate') { const j = await readFile(name, 'utf8'); const g = parseGraph(j, (x) => parseWorkflow(x)); if ((JSON.parse(j) as { version?: number }).version === 2) err('이미 새 형식입니다.'); console.log(JSON.stringify(g, null, 2)); process.exit(0); }
     const g = findGraph(name) ?? (existsSync(name) ? await load() : die(`없는 워크플로우입니다: ${name}. jt workflow list로 확인해 주세요.`)); const label = (id: string) => { const n = g.nodes.find((k) => k.id === id)!; return n.type === 'tool' ? n.tool : n.type; };
     const plan = planGraph(g, findTool); if (plan.issues.length) die(plan.issues.map((i) => `${i.step ? `[${i.step}] ` : ''}${tr(i.message)}`).join('\n'), 1);
     if (sub === 'check') { if (v.json) console.log(JSON.stringify({ ok: true, accepts: plan.accepts, layers: plan.layers }, null, 2)); else { console.log(`이상 없음. 받는 형식: ${plan.accepts === 'any' ? 'any' : plan.accepts.join(', ')}`); for (const [i, l] of plan.layers.entries()) for (const id of l) console.log(`  ${String(i + 1).padStart(2)}  ${id.padEnd(10)} ${label(id)}`); } }

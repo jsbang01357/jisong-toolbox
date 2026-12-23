@@ -9,7 +9,7 @@
 | Developer ID 서명과 공증 | 받은 사람이 처음 열 때 막히지 않는다. 자동 업데이트의 조건이기도 하다 | Apple Developer Program 인증서 |
 | 실제 Intel Mac 확인 | Rosetta로만 돌려 봤다 | Intel Mac |
 | Safari와 Firefox에서 전체 시험 | 지금은 Chrome에서만 돌린다 | 시험 설정, 브라우저 내려받기 |
-| Apple 글자 인식 다시 확인 | 개발에 쓴 Mac(macOS 27.2)에서 한 번 읽고 나면 시스템 엔진이 오류를 낸다. 앱 밖의 짧은 Swift 프로그램도 같다 | macOS 업데이트 뒤나 다른 Mac |
+| Apple 글자 인식 다시 확인 | 개발에 쓴 Mac(macOS 27.2)에서 시스템 엔진이 될 때도 있고 안 될 때도 있다. 앱 밖의 짧은 Swift 프로그램도 그랬다. 첫 읽기는 16~71초로 느리다 | macOS 업데이트 뒤나 다른 Mac |
 
 ## 그다음
 
