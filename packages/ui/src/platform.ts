@@ -19,5 +19,7 @@ export interface AppPlatform {
   quickAction?: { installed(): Promise<boolean>; set(on: boolean): Promise<void> };
   /** 바깥 주소는 기본 브라우저로 연다. */
   openUrl?(url: string): Promise<void>;
+  /** 웹에서만: Mac 앱을 받는 주소의 앞부분. */
+  macApp?: string;
   onMenu?(cb: (id: string) => void): () => void;
 }

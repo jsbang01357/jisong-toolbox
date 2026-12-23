@@ -2,13 +2,15 @@
 
 ## 웹 앱 (Cloudflare Workers 정적 자산)
 
-서버 코드가 없고 `apps/web/dist`만 올린다. 설정은 `apps/web/wrangler.jsonc`에 있다. 첫 배포에서 `toolbox.jisong.dev`가 custom domain으로 연결된다.
+`apps/web/dist`를 올린다. 파일 처리에는 서버 코드가 없고, `worker.ts`는 Mac 앱 DMG를 내보낼 때만 돈다. 설정은 `apps/web/wrangler.jsonc`에 있다. 첫 배포에서 `toolbox.jisong.dev`가 custom domain으로 연결된다.
 
 ```bash
-npm run assets && npm run licenses && npm run build
+npm run assets && npm run licenses && npm run build && npm run downloads
 npm run test:e2e
 cd apps/web && npx wrangler deploy
 ```
+
+`npm run build`는 `dist`를 새로 만들므로 `npm run downloads`를 꼭 그 뒤에 돌린다. `release/`의 DMG를 20MB씩 나눠 싣고(Cloudflare 정적 파일은 하나에 25MiB까지), Worker가 받을 때 이어 붙인다.
 
 확인할 것:
 
@@ -29,11 +31,13 @@ npm run build:desktop
 - `apps/desktop/src-tauri/target/release/bundle/macos/Jisong Toolbox.app`
 - `apps/desktop/src-tauri/target/release/bundle/dmg/`
 
+웹에서 받게 하려면 DMG 두 개(Apple Silicon, Intel)를 `release/`에 넣고 웹 앱을 배포한다. 파일 이름은 만들어진 그대로 둔다.
+
 Intel용은 `rustup target add x86_64-apple-darwin` 뒤 `npm run build -w @jt/desktop -- --target x86_64-apple-darwin`으로 따로 만든다.
 
 ### 서명과 공증
 
-지금은 임시 서명(ad-hoc)이다. 만든 Mac에서는 바로 열리지만, 다른 Mac으로 옮기면 Gatekeeper가 막는다. 나눠 주려면 Apple Developer Program의 **Developer ID Application** 인증서가 필요하다.
+지금은 임시 서명(ad-hoc)이다. 만든 Mac에서는 바로 열리지만, 다른 Mac으로 옮기거나 웹에서 받으면 Gatekeeper가 처음 한 번 막는다. 여는 법은 앱 받기 화면(`#/mac`)에 적어 두었다. 나눠 주려면 Apple Developer Program의 **Developer ID Application** 인증서가 필요하다.
 
 1. `tauri.conf.json`의 `signingIdentity`를 그 인증서 이름으로 바꾼다.
 2. `APPLE_ID`, `APPLE_PASSWORD`(앱 암호), `APPLE_TEAM_ID` 환경 변수를 넣고 빌드하면 Tauri가 공증까지 한다. 저장소에 적지 않는다.

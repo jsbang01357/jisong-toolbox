@@ -9,7 +9,7 @@ const makeWorker = () => new Worker(new URL('../../../packages/ui/src/worker.ts'
 const exec: Exec = createRunner({ platform: 'web', settings: () => ({ pandoc: 'builtin', ocr: 'tesseract' }), base, versions: __ENGINES__, makeWorker });
 function download(f: FileItem) { const a = document.createElement('a'); const u = URL.createObjectURL(new Blob([f.bytes as BlobPart], { type: MIME[f.kind] })); a.href = u; a.download = f.name.split('/').pop()!; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60_000); }
 const platform: AppPlatform = {
-  kind: 'web', version: __VERSION__,
+  kind: 'web', version: __VERSION__, macApp: 'download/',
   async save(files, bundle) {
     if (files.length === 1 && !files[0].attachments?.length) { download(files[0]); return { paths: [] }; }
     const r = await exec({ toolId: 'zip-create', inputs: files, options: { name: bundle, level: '6' }, label: bundle }, () => {}, new AbortController().signal); download(r.files[0]); return { paths: [] };

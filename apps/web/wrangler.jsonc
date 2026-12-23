@@ -2,9 +2,10 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "jisong-toolbox",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true,
-  "preview_urls": true,
+  "main": "worker.ts",
+  "workers_dev": false,
+  "preview_urls": false,
   "routes": [{ "pattern": "toolbox.jisong.dev", "custom_domain": true }],
-  // 서버 코드 없음. 정적 파일만 내보내고 처리는 전부 브라우저에서 한다.
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+  // 파일 처리는 전부 브라우저에서 한다. Worker는 Mac 앱 DMG를 내보낼 때만 돈다.
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/download/*.dmg"], "not_found_handling": "404-page" }
 }

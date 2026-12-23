@@ -100,3 +100,4 @@ kbd { padding: .1em .4em; border: 1px solid currentColor; border-radius: 4px; fo
 @media (max-width: 1100px) { .jt-cols { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 870px) { .j-sidebar:not([data-open]) > nav { display: none; } .jt-two { grid-template-columns: minmax(0, 1fr); } .j-sidebar { max-height: 100dvh; } }
 @media (max-width: 480px) { .jt-drop--sm { grid-template-columns: 1fr; } }
+.jt-dmg { display: flex; flex-wrap: wrap; gap: var(--jds-space-4) var(--jds-space-5); } .jt-dmg > div { flex: 1 1 16rem; } .jt-sha { overflow-wrap: anywhere; }
