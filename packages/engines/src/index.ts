@@ -5,3 +5,6 @@ export * from './pdfedit.ts';
 export * from './pdfstamp.ts';
 export * from './pdfscan.ts';
 export * from './pdfredact.ts';
+export * from './docstyle.ts';
+export * from './hashes.ts';
+export * from './manuscript.ts';

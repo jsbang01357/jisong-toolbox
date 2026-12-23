@@ -50,7 +50,8 @@ export function planTasks(def: ToolDef, inputs: FileItem[], options: Options): {
   const min = def.minFiles ?? 1;
   if (def.mode === 'all') {
     if (primary.length < min) return { tasks: [], errors: [...errors, { file: '', code: 'too-few', message: L(`파일이 ${min}개 이상 필요합니다.`, `At least ${min} files are required.`) }] };
-    return { tasks: [{ toolId: def.id, inputs: primary, options, label: baseName(primary[0].name) }], errors };
+    // 여러 원고를 함께 쓰는 도구에는 그림이나 참고문헌을 첫 원고에 딸려 보낸다.
+    return { tasks: [{ toolId: def.id, inputs: extra.length ? [{ ...primary[0], attachments: [...(primary[0].attachments ?? []), ...extra] }, ...primary.slice(1)] : primary, options, label: baseName(primary[0].name) }], errors };
   }
   return { tasks: primary.map((f) => ({ toolId: def.id, inputs: [extra.length ? { ...f, attachments: [...(f.attachments ?? []), ...extra] } : f], options, label: f.name })), errors };
 }

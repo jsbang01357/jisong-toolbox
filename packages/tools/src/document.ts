@@ -2,20 +2,20 @@ import type { FileItem, Kind, OptionDef, Options, ToolDef } from '@jt/core';
 import { convertDocument, META_KEYS, readDocMeta, writeDocMeta, type DocMeta, type DocOptions, type DocTarget } from '@jt/engines';
 import { adv, ALL, b, bool, file, L, n, num, s, same, sel, suffix, text } from './helpers.ts';
 
-const COMPANIONS: Kind[] = ['png', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'bib', 'csl'];
-const mdIn = sel('mdIn', L('마크다운 문법', 'Markdown flavour'), 'pandoc', [['pandoc', L('Pandoc (각주·인용·수식)', 'Pandoc (footnotes, citations, math)')], ['gfm', 'GitHub'], ['commonmark', 'CommonMark']], adv);
-const mdOut = sel('mdOut', L('출력 문법', 'Output flavour'), 'standard', [['standard', L('일반 (어디서나 읽힘)', 'Standard (reads anywhere)')], ['gfm', 'GitHub'], ['pandoc', L('Pandoc (서식 정보까지)', 'Pandoc (keeps attributes)')]], adv);
-const images = sel('images', L('그림', 'Images'), 'files', [['files', L('폴더로 따로 저장', 'Save to a folder')], ['embed', L('글 안에 넣기', 'Embed in the text')], ['drop', L('빼기', 'Leave out')]]);
-const track = sel('trackChanges', L('변경 내용 추적', 'Tracked changes'), 'accept', [['accept', L('모두 수락', 'Accept all')], ['reject', L('모두 거부', 'Reject all')], ['all', L('표시를 남김', 'Keep both')]], adv);
+export const COMPANIONS: Kind[] = ['png', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'bib', 'csl'];
+export const mdIn = sel('mdIn', L('마크다운 문법', 'Markdown flavour'), 'pandoc', [['pandoc', L('Pandoc (각주·인용·수식)', 'Pandoc (footnotes, citations, math)')], ['gfm', 'GitHub'], ['commonmark', 'CommonMark']], adv);
+export const mdOut = sel('mdOut', L('출력 문법', 'Output flavour'), 'standard', [['standard', L('일반 (어디서나 읽힘)', 'Standard (reads anywhere)')], ['gfm', 'GitHub'], ['pandoc', L('Pandoc (서식 정보까지)', 'Pandoc (keeps attributes)')]], adv);
+export const images = sel('images', L('그림', 'Images'), 'files', [['files', L('폴더로 따로 저장', 'Save to a folder')], ['embed', L('글 안에 넣기', 'Embed in the text')], ['drop', L('빼기', 'Leave out')]]);
+export const track = sel('trackChanges', L('변경 내용 추적', 'Tracked changes'), 'accept', [['accept', L('모두 수락', 'Accept all')], ['reject', L('모두 거부', 'Reject all')], ['all', L('표시를 남김', 'Keep both')]], adv);
 const toc = (d = false) => bool('toc', L('차례 넣기', 'Table of contents'), d); const numbering = bool('numbering', L('제목에 번호 붙이기', 'Number headings'), false, adv);
-const who = [text('title', L('제목 (비우면 문서에서)', 'Title (blank: from the document)'), adv), text('author', L('지은이', 'Author'), adv)];
-const reference = file('reference', L('서식 기준 Word 파일', 'Reference Word file for styles'), ['docx'], { ...adv, hint: L('이 파일의 제목·본문 스타일을 그대로 따릅니다.', 'Headings and body follow the styles in this file.') });
+export const who = [text('title', L('제목 (비우면 문서에서)', 'Title (blank: from the document)'), adv), text('author', L('지은이', 'Author'), adv)];
+export const reference = file('reference', L('서식 기준 Word 파일', 'Reference Word file for styles'), ['docx'], { ...adv, hint: L('이 파일의 제목·본문 스타일을 그대로 따릅니다.', 'Headings and body follow the styles in this file.') });
 const page: OptionDef[] = [
   sel('paper', L('용지', 'Paper'), 'a4', [['a4', 'A4'], ['a5', 'A5'], ['iso-b5', 'B5'], ['us-letter', 'Letter']]), sel('font', L('글꼴', 'Typeface'), 'sans', [['sans', L('고딕 (Pretendard)', 'Sans (Pretendard)')], ['serif', L('명조 (Noto Serif KR)', 'Serif (Noto Serif KR)')]]),
   num('fontSize', L('글자 크기', 'Font size'), 10.5, 6, 24, { unit: 'pt', step: 0.5 }), num('margin', L('여백', 'Margin'), 25, 5, 60, { unit: 'mm', ...adv }), num('leading', L('줄 간격', 'Line spacing'), 1.7, 1.2, 2.6, { step: 0.1, unit: '×', ...adv }), bool('pageNumbers', L('쪽 번호', 'Page numbers'), true, adv),
 ];
 const opts = (o: Options): DocOptions => ({ ...o, title: s(o, 'title') || undefined, author: s(o, 'author') || undefined }) as unknown as DocOptions;
-const OPTIONS: Record<DocTarget, OptionDef[]> = { docx: [toc(), numbering, ...who, reference], html: [toc(), bool('fragment', L('본문만 (html·head 태그 없이)', 'Body only (no html/head tags)'), false, adv), numbering, ...who], epub: [toc(true), file('cover', L('표지 그림', 'Cover image'), ['png', 'jpeg']), numbering, ...who], pdf: [...page, toc(), numbering, ...who], md: [images, mdOut], txt: [] };
+const OPTIONS: Partial<Record<DocTarget, OptionDef[]>> = { docx: [toc(), numbering, ...who, reference], html: [toc(), bool('fragment', L('본문만 (html·head 태그 없이)', 'Body only (no html/head tags)'), false, adv), numbering, ...who], epub: [toc(true), file('cover', L('표지 그림', 'Cover image'), ['png', 'jpeg']), numbering, ...who], pdf: [...page, toc(), numbering, ...who], md: [images, mdOut], txt: [] };
 const from: Partial<Record<Kind, OptionDef[]>> = { md: [mdIn], docx: [track] };
 const LOSS = {
   docx: L('글과 구조는 옮기지만 글꼴·색·쪽 배치 같은 Word 서식은 빠집니다. 빠진 것은 변환 뒤 알려 드립니다.', 'Text and structure are kept, but Word styling such as fonts, colours and page layout is dropped. Anything lost is reported.'),
@@ -23,7 +23,7 @@ const LOSS = {
   epub: L('DRM이 걸린 책은 열 수 없습니다. 책의 디자인은 빠지고 글과 그림만 옮깁니다.', 'DRM-protected books cannot be opened. Book styling is dropped; text and images are kept.'),
 };
 function doc(from_: Kind, to: DocTarget, name: [string, string], desc: [string, string], extra: Partial<ToolDef> = {}): ToolDef {
-  return { id: `${from_}-to-${to}`, category: 'document', name: L(...name), desc: L(...desc), accepts: [from_], companions: from_ === 'md' || from_ === 'html' ? COMPANIONS : undefined, mode: 'each', textInput: from_ === 'md' || from_ === 'html' ? from_ : undefined, options: [...OPTIONS[to], ...(from[from_] ?? [])], produces: () => [to as Kind], engine: to === 'pdf' ? 'Pandoc + Typst' : 'Pandoc', support: ALL, heavy: true, run: (ctx, [f], o) => convertDocument(ctx, f, to, opts(o)), ...extra };
+  return { id: `${from_}-to-${to}`, category: 'document', name: L(...name), desc: L(...desc), accepts: [from_], companions: from_ === 'md' || from_ === 'html' ? COMPANIONS : undefined, mode: 'each', textInput: from_ === 'md' || from_ === 'html' ? from_ : undefined, options: [...OPTIONS[to]!, ...(from[from_] ?? [])], produces: () => [to as Kind], engine: to === 'pdf' ? 'Pandoc + Typst' : 'Pandoc', support: ALL, heavy: true, run: (ctx, [f], o) => convertDocument(ctx, f, to, opts(o)), ...extra };
 }
 const MD_SAMPLE = `---\ntitle: 짧은 원고\nauthor: 홍길동\n---\n\n# 첫째 장\n\n각주가 있는 문장이다.[^1] 수식은 $E = mc^2$처럼 쓴다.\n\n| 항목 | 값 |\n|:--|--:|\n| 가 | 1 |\n| 나 | 2 |\n\n- 첫째\n- 둘째\n\n[^1]: 각주 내용이다.\n`;
 const TARGETS: DocTarget[] = ['md', 'docx', 'html', 'epub', 'pdf', 'txt'];

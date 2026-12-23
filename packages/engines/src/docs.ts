@@ -1,5 +1,6 @@
+import { zipSync } from 'fflate';
 import { ToolError, baseName, decodeText, encodeText, fail, IMAGE_KINDS, kindOf, L, sniff, stem, textFile, withKind, type FileItem, type Kind, type ToolContext, type ToolResult, type View } from '@jt/core';
-import { eachNode, ELEMENTS, findAttachment, mapNodes, metaStr, metaText, plain, stats, type Doc, type Node, type Stats } from './ast.ts';
+import { count, eachNode, ELEMENTS, findAttachment, mapNodes, metaStr, metaText, numberCaptions, overlap, plain, profile, type Doc, type Node, type Profile } from './ast.ts';
 import { cleanHtml, htmlPage } from './html.ts';
 import { decodeImage, encodeImage } from './image.ts';
 import { fromBase64, toBase64 } from './load.ts';
@@ -7,13 +8,21 @@ import { pandoc, type PandocAdapter } from './pandoc.ts';
 import { typstPdf } from './typst.ts';
 import { readZip, unsafePath } from './zip.ts';
 
-export type DocKind = 'md' | 'docx' | 'html' | 'epub' | 'txt';
-export type DocTarget = 'md' | 'docx' | 'html' | 'epub' | 'pdf' | 'txt';
+/** 읽을 수 있는 형식. 실제 Pandoc 판에서 확인한 것만 적는다. */
+const READ: Partial<Record<Kind, string>> = { odt: 'odt', rtf: 'rtf', tex: 'latex', adoc: 'asciidoc', rst: 'rst', org: 'org', textile: 'textile', opml: 'opml', typ: 'typst', pptx: 'pptx', ipynb: 'ipynb' };
+/** 쓸 수 있는 형식과 Pandoc 이름 */
+const WRITE = { odt: 'odt', rtf: 'rtf', tex: 'latex', adoc: 'asciidoc', rst: 'rst', org: 'org', textile: 'textile', xml: 'jats_archiving', opml: 'opml', typ: 'typst', pptx: 'pptx', ipynb: 'ipynb' } as const;
+export const DOC_KINDS: Kind[] = ['md', 'docx', 'html', 'epub', 'txt', 'odt', 'rtf', 'tex', 'adoc', 'rst', 'org', 'textile', 'xml', 'opml', 'typ', 'pptx', 'ipynb', 'json'];
+export type DocTarget = 'md' | 'docx' | 'html' | 'epub' | 'pdf' | 'txt' | 'json' | keyof typeof WRITE;
+export const DOC_TARGETS: DocTarget[] = ['md', 'docx', 'html', 'epub', 'pdf', 'txt', ...(Object.keys(WRITE) as (keyof typeof WRITE)[]), 'json'];
+/** 그림을 파일 안에 담는 형식. 나머지는 옆 폴더에 둔다. */
+const EMBEDS: DocTarget[] = ['docx', 'html', 'epub', 'odt', 'rtf', 'pptx', 'ipynb'];
 export interface DocOptions {
   mdIn?: 'pandoc' | 'gfm' | 'commonmark'; mdOut?: 'standard' | 'pandoc' | 'gfm'; images?: 'files' | 'embed' | 'drop'; trackChanges?: 'accept' | 'reject' | 'all';
   toc?: boolean; numbering?: boolean; fragment?: boolean; reference?: FileItem; cover?: FileItem; title?: string; author?: string; lang?: string;
   paper?: string; margin?: number; fontSize?: number; font?: 'sans' | 'serif'; leading?: number; pageNumbers?: boolean; verify?: boolean;
   header?: string; footer?: string; columns?: number; titlePage?: boolean; justify?: boolean; indent?: boolean; subtitle?: string; landscape?: boolean;
+  /** 표와 그림에 번호 */ captions?: boolean;
 }
 const MD_IN = { pandoc: 'markdown-raw_attribute+lists_without_preceding_blankline+autolink_bare_uris+task_lists', gfm: 'gfm+footnotes+tex_math_dollars+yaml_metadata_block', commonmark: 'commonmark_x-raw_attribute' };
 const MD_OUT = { standard: 'markdown-simple_tables-multiline_tables-grid_tables-fenced_divs-bracketed_spans-header_attributes-link_attributes-fenced_code_attributes-inline_code_attributes-raw_attribute-smart+pipe_tables+task_lists', pandoc: 'markdown-raw_attribute', gfm: 'gfm' };
@@ -25,26 +34,30 @@ const decodeId = (s: string) => { try { return decodeURIComponent(s); } catch { 
 /** 여러 단계를 거치지 않고 문서 하나를 다른 형식으로. 읽기 → AST 손질 → 쓰기 → 구조 비교 순서다. */
 export async function convertDocument(ctx: ToolContext, src: FileItem, to: DocTarget, o: DocOptions = {}): Promise<ToolResult> {
   const pd = await pandoc(ctx); ctx.progress(0.1, L('문서를 읽는 중', 'Reading the document'));
-  const { doc, media } = await readDoc(ctx, pd, src, o); const before = stats(doc);
+  const { doc, media } = await readDoc(ctx, pd, src, o); return writeDoc(ctx, pd, src, doc, media, to, o);
+}
+/** 읽어 둔 문서를 손질해서 쓴다. 여러 원고를 합친 문서도 이 길로 나간다. */
+export async function writeDoc(ctx: ToolContext, pd: PandocAdapter, src: FileItem, doc: Doc, media: Map<string, Uint8Array>, to: DocTarget, o: DocOptions = {}): Promise<ToolResult> {
+  const before = profile(doc);
   ctx.progress(0.4, L('구조를 정리하는 중', 'Preparing the structure'));
   const meta = doc.meta; const isEmptyMeta = (k: string) => !metaText(meta[k]);
   for (const k of ['header-includes', 'include-before', 'include-after', 'css', 'template', 'bibliography', 'csl', 'stylesheet', 'resource-path']) delete meta[k]; // 문서 안의 설정으로 다른 파일을 읽거나 코드를 넣지 못하게 한다
   if (o.title) meta.title = metaStr(o.title); if (o.author) meta.author = metaStr(o.author); if (o.subtitle) meta.subtitle = metaStr(o.subtitle);
   if (o.lang) meta.lang = metaStr(o.lang); else if (isEmptyMeta('lang')) meta.lang = metaStr(/[가-힣]/.test(plain(doc.blocks.slice(0, 40))) ? 'ko' : 'en');
-  const cites = !!src.attachments?.some((a) => a.kind === 'bib'); if (before.citation && !cites && to !== 'md') ctx.note('warn', L('인용 표시([@키])가 있지만 참고문헌(.bib) 파일이 없어 글자 그대로 두었습니다.', 'The document has citations but no .bib file was added, so they were left as written.'));
+  const cites = !!src.attachments?.some((a) => a.kind === 'bib'); if (before.stats.citation && !cites && to !== 'md') ctx.note('warn', L('인용 표시([@키])가 있지만 참고문헌(.bib) 파일이 없어 글자 그대로 두었습니다.', 'The document has citations but no .bib file was added, so they were left as written.'));
   if (src.kind === 'epub') for (const k of Object.keys(meta)) if (!['title', 'subtitle', 'author', 'creator', 'publisher', 'date', 'lang', 'subject', 'description'].includes(k)) delete meta[k];
-  const images = new Map<string, Uint8Array>(); const shaped = await shape(ctx, doc, src, to, media, images, o);
+  const images = new Map<string, Uint8Array>(); if (o.captions && !['docx', 'pdf'].includes(to)) doc.blocks = numberCaptions(doc.blocks, metaText(meta.lang).startsWith('ko')); const shaped = await shape(ctx, doc, src, to, media, images, o);
   const title = metaText(meta.title) || stem(baseName(src.name)); const name = withKind(src.name, to as Kind);
   const flags: Record<string, string | number | boolean> = { wrap: 'none' }; const files: Record<string, { name: string; bytes: Uint8Array }> = {};
   const bib = src.attachments?.find((a) => a.kind === 'bib'), csl = src.attachments?.find((a) => a.kind === 'csl');
   if (bib && to !== 'md') { flags.citeproc = true; files.bibliography = { name: 'refs.bib', bytes: encodeText(decodeText(bib.bytes).text) }; if (csl) files.csl = { name: 'style.csl', bytes: csl.bytes }; }
   if (o.numbering && to !== 'pdf') flags['number-sections'] = true;
-  const write = async (format: string, d = shaped) => { const r = await pd.convert({ from: 'json', to: format, input: enc.encode(JSON.stringify(d)), flags, files }); for (const w of r.warnings) ctx.note('warn', explain(w)); return r.output; };
+  const write = async (format: string, d = shaped) => { const r = await pd.convert({ from: 'json', to: format, input: enc.encode(JSON.stringify(d)), flags, files }); for (const w of r.warnings) ctx.note('warn', explain(w)); return format.startsWith('docx') || format === 'pptx' ? realAlt(r.output, d) : r.output; };
   ctx.progress(0.55, L('변환하는 중', 'Converting'));
   let out: FileItem; const views: View[] = [];
   if (to === 'docx') {
     flags.standalone = true; if (o.toc) flags['table-of-contents'] = true; if (o.reference) files['reference-doc'] = { name: 'reference.docx', bytes: o.reference.bytes };
-    out = { name, kind: 'docx', bytes: await write('docx') };
+    out = { name, kind: 'docx', bytes: await write(o.captions ? 'docx+native_numbering' : 'docx') };
   } else if (to === 'epub') {
     if (isEmptyMeta('title')) shaped.meta.title = metaStr(title); flags.standalone = true; if (o.toc !== false) flags['table-of-contents'] = true; flags['html-math-method'] = 'mathml'; flags['split-level'] = 1;
     if (o.cover) files['epub-cover-image'] = { name: `cover.${o.cover.kind === 'jpeg' ? 'jpg' : 'png'}`, bytes: o.cover.bytes };
@@ -63,7 +76,11 @@ export async function convertDocument(ctx: ToolContext, src: FileItem, to: DocTa
     const set = async (all: boolean) => { const body = dec.decode(await write('typst', settle(all))); ctx.progress(0.75, L('PDF로 조판하는 중', 'Typesetting the PDF')); return typstPdf(ctx, body, images, layout); };
     out = { name, kind: 'pdf', bytes: await set(false).catch((e) => { if (e instanceof ToolError && /label/.test(e.message)) return set(true); throw e; }) };
   } else if (to === 'txt') out = textFile(name, `${dec.decode(await write('plain')).trimEnd()}\n`, 'txt');
-  else {
+  else if (to === 'json') out = textFile(name, `${JSON.stringify(shaped)}\n`, 'json');
+  else if (to !== 'md') {
+    flags.standalone = true; if (o.toc && to !== 'pptx') flags['table-of-contents'] = true; const bytes = await write(WRITE[to]); const folder = `${stem(baseName(src.name))}_images`;
+    out = { name, kind: to, bytes, ...(images.size && !EMBEDS.includes(to) ? { attachments: [...images].map(([n, b]) => ({ name: `${folder}/${n}`, bytes: b, kind: kindOf(n) })) } : {}) };
+  } else {
     flags.standalone = Object.keys(meta).some((k) => k !== 'lang'); if (Object.keys(meta).length === 1) delete shaped.meta.lang;
     let text = dec.decode(await write(MD_OUT[o.mdOut ?? 'standard'])); if (/^\[TABLE\]$/m.test(text)) ctx.note('warn', L('마크다운으로 표현할 수 없는 표가 있어 [TABLE]로 남았습니다. 출력 문법을 Pandoc으로 바꾸면 표가 살아납니다.', 'A table could not be expressed and was left as [TABLE]. Switch the output flavour to Pandoc to keep it.'));
     text = text.replace(/^([ \t>]*)(`{3,}|~{3,}) *jtplain[ \t]*$/gm, '$1$2');
@@ -73,32 +90,49 @@ export async function convertDocument(ctx: ToolContext, src: FileItem, to: DocTa
   }
   if (!out.bytes.length) fail('empty', '변환 결과가 비어 있습니다. 원본에 본문이 있는지 확인해 주세요.', 'The result is empty. Check that the source has content.');
   ctx.progress(0.9, L('구조가 남아 있는지 확인하는 중', 'Checking the structure'));
-  if (o.verify !== false && to !== 'pdf' && to !== 'txt') { const again = await readDoc({ ...ctx, note: () => {}, progress: () => {} }, pd, out, { mdIn: o.mdOut === 'gfm' ? 'gfm' : 'pandoc' }).then((r) => stats(r.doc)).catch(() => undefined); if (again) views.push(report(ctx, before, again, to)); }
+  if (o.verify !== false && to !== 'pdf' && to !== 'txt' && to !== 'json') { const again = await readDoc({ ...ctx, note: () => {}, progress: () => {} }, pd, out, { mdIn: o.mdOut === 'gfm' ? 'gfm' : 'pandoc', ids: true }).then((r) => profile(r.doc)).catch(() => undefined); views.push(report(ctx, before, again, to)); if (!again) ctx.note('warn', L('결과를 다시 읽지 못해 구조를 견주지 못했습니다. 결과를 직접 확인해 주세요.', 'The result could not be read back, so its structure was not compared. Please check it.')); }
   else views.push(report(ctx, before, undefined, to));
   ctx.note('info', L(`엔진: Pandoc (${pd.name === 'wasm' ? '내장' : '설치된 버전'})${to === 'pdf' ? ' + Typst' : ''}`, `Engine: Pandoc (${pd.name === 'wasm' ? 'built in' : 'installed'})${to === 'pdf' ? ' + Typst' : ''}`));
   return { files: [out], views };
 }
 
+/** Pandoc은 그림 설명 자리에 그림 주소를 적는다. 주소가 그림 데이터라 파일이 부풀고 화면 읽기에도 방해가 되므로 진짜 설명으로 바꾼다. */
+function realAlt(bytes: Uint8Array, d: Doc): Uint8Array {
+  const alt = new Map<string, string>(); eachNode(d.blocks, (n) => { if (n.t === 'Image' && /^data:/i.test(n.c[2][0])) alt.set(n.c[2][0], plain(n.c[1])); }); if (!alt.size) return bytes; const { files } = readZip(bytes); const out: Record<string, Uint8Array> = {}; let hit = false;
+  for (const [n, b] of files) { if (!/^(word\/document|word\/footnotes|ppt\/slides\/slide\d+)\.xml$/.test(n)) { out[n] = b; continue; } const s = dec.decode(b); const t = s.replace(/descr="(data:[^"]*)"/g, (_m, u: string) => { hit = true; return `descr="${(alt.get(u) ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')}"`; }); out[n] = t === s ? b : enc.encode(t); } return hit ? zipSync(out, { level: 6 }) : bytes;
+}
 const explain = (w: string) => { const m = /^Could not convert TeX math (.*?)(?:, rendering as TeX.*)?$/s.exec(w); return m ? L(`바꿀 수 없는 수식이 있어 TeX 그대로 두었습니다: ${m[1].slice(0, 80)}`, `A formula could not be converted and was left as TeX: ${m[1].slice(0, 80)}`) : L(`Pandoc: ${w.slice(0, 200)}`, `Pandoc: ${w.slice(0, 200)}`); };
-function report(ctx: ToolContext, a: Stats, b: Stats | undefined, to: string): View {
+/** Pandoc의 읽기 쪽이 알아보지 못해, 결과에 있어도 되읽으면 사라져 보이는 것들 */
+const BLIND: Record<string, string[]> = { typ: ['math', 'code', 'link'], tex: ['code'], textile: ['code'], rtf: ['footnote'], ipynb: ['image'] };
+function report(ctx: ToolContext, pa: Profile, pb: Profile | undefined, to: string): View {
+  const a = pa.stats, b = pb?.stats;
   const rows = ELEMENTS.filter(([k]) => a[k] || b?.[k]).map(([k, label]) => {
-    const n = b?.[k]; const same = n === undefined || n >= a[k]; const expected = (k === 'citation' && to !== 'md') || (k === 'link' && a[k] - (n ?? 0) <= a.citation);
+    const n = b?.[k]; if (b && BLIND[to]?.includes(k) && (n ?? 0) < a[k]) return [`${label.ko} · ${label.en}`, String(a[k]), '-', '되읽어 확인할 수 없음 · cannot be re-read']; const same = n === undefined || n >= a[k]; const expected = (k === 'citation' && to !== 'md') || (k === 'link' && a[k] - (n ?? 0) <= a.citation);
     if (!same && !expected) ctx.note('warn', L(`${label.ko} ${a[k]}개 중 ${n}개만 결과에서 확인되었습니다. 결과를 살펴봐 주세요.`, `Only ${n} of ${a[k]} ${label.en.toLowerCase()} were found in the result. Please check it.`));
     return [`${label.ko} · ${label.en}`, String(a[k]), n === undefined ? '-' : String(n), n === undefined ? '-' : same ? 'OK' : expected ? '본문에 풀어 씀 · inlined' : '확인 필요 · check'];
   });
+  if (pb) { const add = (ko: string, en: string, kept: number, all: number, note: (n: number) => [string, string], tolerate = 0) => { if (!all) return; const good = all - kept <= all * tolerate; rows.push([`${ko} · ${en}`, String(all), String(kept), good ? (kept === all ? 'OK' : `${((kept / all) * 100).toFixed(1)}%`) : '확인 필요 · check']); if (!good) ctx.note('warn', L(...note(all - kept))); }; const w = overlap(pa.words, pb.words); if (w.kept < w.all) for (const [k, n] of pa.words) { const lack = n - Math.min(n, pb.words.get(k) ?? 0); if (lack && pb.flat.includes(k)) w.kept += lack; } // 띄어쓰기만 달라진 낱말은 남은 것으로 본다
+    add('본문 낱말', 'Words', w.kept, w.all, () => [`본문 낱말의 ${((w.kept / w.all) * 100).toFixed(1)}%만 결과에서 확인되었습니다. 빠진 글이 없는지 살펴봐 주세요.`, `Only ${((w.kept / w.all) * 100).toFixed(1)}% of the words were found in the result.`], BLIND[to] ? 0.1 : 0.02);
+    if (pa.headings.length) { const h = [0, 1, -1].map((k) => overlap(count(pa.headings.map((x) => `${Number(x[0]) + k}${x.slice(1)}`)), count(pb.headings))).reduce((x, y) => (y.kept > x.kept ? y : x)); add('제목 단계', 'Heading levels', h.kept, h.all, (n) => [`제목 ${n}개의 단계나 글이 달라졌습니다.`, `${n} headings changed level or text.`]); }
+    if (pa.links.length && !BLIND[to]?.includes('link')) { const l = overlap(count(pa.links), count(pb.links)); add('링크 주소', 'Link targets', l.kept, l.all, (n) => [`링크 주소 ${n}개가 달라졌거나 빠졌습니다.`, `${n} link targets changed or are missing.`]); }
+    if (pa.cells.length) { const c = overlap(count(pa.cells), count(pb.cells)); add('표 안의 값', 'Table cells', c.kept, c.all, (n) => [`표 안의 값 ${n}개가 달라졌거나 빠졌습니다.`, `${n} table cells changed or are missing.`]); } }
   return { type: 'table', label: L('구조 비교', 'Structure check'), columns: ['요소 · Element', '원본 · Source', '결과 · Result', '상태 · Status'], rows };
 }
 
-async function readDoc(ctx: ToolContext, pd: PandocAdapter, src: FileItem, o: DocOptions): Promise<{ doc: Doc; media: Map<string, Uint8Array> }> {
+export async function readDoc(ctx: ToolContext, pd: PandocAdapter, src: FileItem, o: DocOptions & { ids?: boolean } = {}): Promise<{ doc: Doc; media: Map<string, Uint8Array> }> {
   let from: string, input = src.bytes; let media = new Map<string, Uint8Array>(); const flags: Record<string, string> = {};
-  if (src.kind === 'docx' || src.kind === 'epub') {
+  if (!DOC_KINDS.includes(src.kind)) fail('kind', `문서로 읽을 수 없는 형식입니다: ${src.kind.toUpperCase()}`, `This format cannot be read as a document: ${src.kind.toUpperCase()}`);
+  if (src.kind === 'json') return { doc: pandocJson(decodeText(src.bytes).text), media };
+  if (['docx', 'epub', 'odt', 'pptx'].includes(src.kind)) {
     const zip = readZip(src.bytes); // 압축 폭탄은 Pandoc에 넘기기 전에 여기서 걸린다
+    for (const [n, b] of zip.files) if (/\.(xml|rels|opf|ncx)$/i.test(n)) noEntities(dec.decode(b.subarray(0, 4096)));
     media = new Map([...zip.files].filter(([n]) => IMAGE_KINDS.includes(kindOf(n)) || /\.(emf|wmf)$/i.test(n)));
     if (src.kind === 'docx') { if (!zip.files.has('word/document.xml') && ![...zip.files.keys()].some((n) => /^word\/document\d*\.xml$/.test(n))) fail('not-docx', 'Word 문서가 아니거나 손상된 파일입니다.', 'This is not a valid Word document.'); docxWarnings(ctx, zip.files, o); from = 'docx'; flags['track-changes'] = o.trackChanges ?? 'accept'; }
+    else if (src.kind !== 'epub') from = READ[src.kind]!;
     else { if ([...zip.files.keys()].some((n) => n === 'META-INF/encryption.xml')) ctx.note('warn', L('암호화된 부분이 있는 EPUB입니다. DRM이 걸린 책은 변환할 수 없습니다.', 'This EPUB has encrypted parts. Books with DRM cannot be converted.')); from = 'epub'; }
   } else {
     const { text, encoding } = decodeText(src.bytes); if (encoding !== 'utf-8') ctx.note('info', L(`${encoding.toUpperCase()}로 저장된 글이라 UTF-8로 바꿔 읽었습니다.`, `The file was read as ${encoding.toUpperCase()} and converted to UTF-8.`));
-    input = enc.encode(src.kind === 'txt' ? text.replace(/\r\n?/g, '\n') : text.replace(/^\ufeff/, '')); from = src.kind === 'html' ? 'html' : MD_IN[o.mdIn ?? 'pandoc'];
+    input = enc.encode(src.kind === 'txt' ? text.replace(/\r\n?/g, '\n') : text.replace(/^\ufeff/, '')); from = src.kind === 'html' ? 'html' : src.kind === 'xml' ? xmlFormat(text) : READ[src.kind] ?? MD_IN[o.mdIn ?? 'pandoc']; if (['xml', 'opml', 'html'].includes(src.kind)) noEntities(text); if (o.ids && src.kind === 'html') from = 'html'; if (/^(tex|rst|org|adoc)$/.test(src.kind) && INCLUDE.test(text)) ctx.note('warn', L('다른 파일을 불러오는 명령(include, input)은 따르지 않습니다. 그 부분은 빠져 있습니다.', 'Include and input commands are not followed, so those parts are missing.'));
   }
   const r = await pd.convert({ from, to: 'json', input, flags }); let doc: Doc;
   try { doc = JSON.parse(dec.decode(r.output)); } catch { return fail('pandoc', '문서 구조를 읽지 못했습니다.', 'Could not read the document structure.'); }
@@ -106,6 +140,11 @@ async function readDoc(ctx: ToolContext, pd: PandocAdapter, src: FileItem, o: Do
   if (!doc.blocks.length) fail('empty', '문서에 읽을 수 있는 본문이 없습니다.', 'The document has no readable content.');
   return { doc, media };
 }
+const INCLUDE = /^\s*(\\(input|include|subfile|lstinputlisting|verbatiminput)\b|\.\. include::|#\+INCLUDE:|include::)/im;
+/** 문서 안에서 스스로 늘어나거나 바깥 파일을 가리키는 XML 개체는 읽지 않는다(XXE, billion laughs). */
+function noEntities(xml: string) { if (/<!ENTITY/i.test(xml)) fail('xml-entity', '바깥 파일을 부르거나 크기를 부풀릴 수 있는 XML 개체 선언이 있어 열지 않았습니다.', 'The XML declares entities that could read other files or expand without limit, so it was not opened.'); }
+function xmlFormat(t: string): string { const head = t.slice(0, 20_000); if (/docbook\.org|DocBook/.test(head)) return 'docbook'; if (/<FictionBook\b/.test(head)) return 'fb2'; if (/<article\b/.test(head)) return 'jats'; if (/<opml\b/.test(head)) return 'opml'; return fail('xml', 'JATS, DocBook, FB2, OPML이 아닌 XML입니다.', 'This XML is not JATS, DocBook, FB2 or OPML.'); }
+function pandocJson(t: string): Doc { let d: Doc; try { d = JSON.parse(t); } catch { return fail('json', 'JSON 형식이 아닙니다.', 'This is not valid JSON.'); } if (!Array.isArray(d?.['pandoc-api-version']) || !Array.isArray(d.blocks) || typeof d.meta !== 'object') fail('json', 'Pandoc 문서 JSON이 아닙니다. 데이터 JSON은 데이터 도구로 열어 주세요.', 'This is not a Pandoc document JSON. Use the data tools for ordinary JSON.'); return d; }
 /** Pandoc이 옮기지 않는 부분을 미리 알려 준다. 개수만 말하고 내용은 적지 않는다. */
 function docxWarnings(ctx: ToolContext, files: Map<string, Uint8Array>, o: DocOptions) {
   const xml = dec.decode(files.get('word/document.xml') ?? new Uint8Array()); const has = (re: RegExp) => [...files.keys()].some((n) => re.test(n)); const w = (ko: string, en: string) => ctx.note('warn', L(ko, en));
@@ -121,7 +160,7 @@ function docxWarnings(ctx: ToolContext, files: Map<string, Uint8Array>, o: DocOp
 
 async function shape(ctx: ToolContext, doc: Doc, src: FileItem, to: DocTarget, media: Map<string, Uint8Array>, images: Map<string, Uint8Array>, o: DocOptions): Promise<Doc> {
   let droppedHtml = 0; const remote = new Set<string>(), missing = new Set<string>(); const resolved = new Map<string, string | null>(); const byBytes = new Map<Uint8Array, string>();
-  const pageBreak = (): Node[] => to === 'docx' ? [{ t: 'RawBlock', c: ['openxml', '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'] }] : to === 'pdf' ? [{ t: 'RawBlock', c: ['typst', '#pagebreak(weak: true)'] }] : to === 'md' ? [{ t: 'RawBlock', c: ['html', '<!-- pagebreak -->'] }] : to === 'html' ? [{ t: 'HorizontalRule' }] : [];
+  const pageBreak = (): Node[] => to === 'docx' ? [{ t: 'RawBlock', c: ['openxml', '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'] }] : to === 'pdf' ? [{ t: 'RawBlock', c: ['typst', '#pagebreak(weak: true)'] }] : to === 'md' ? [{ t: 'RawBlock', c: ['html', '<!-- pagebreak -->'] }] : to === 'html' ? [{ t: 'HorizontalRule' }] : to === 'tex' ? [{ t: 'RawBlock', c: ['latex', '\\newpage'] }] : to === 'typ' ? [{ t: 'RawBlock', c: ['typst', '#pagebreak(weak: true)'] }] : to === 'odt' || to === 'rtf' ? [{ t: 'HorizontalRule' }] : [];
   if (to === 'md' && o.mdOut !== 'pandoc') doc.blocks = tidyForMarkdown(doc.blocks, src.kind);
   const urls: string[] = []; eachNode(doc.blocks, (n) => { if (n.t === 'Image' && !urls.includes(n.c[2][0])) urls.push(n.c[2][0]); });
   for (const url of urls) {
@@ -136,7 +175,7 @@ async function shape(ctx: ToolContext, doc: Doc, src: FileItem, to: DocTarget, m
     let kind = (sniff(bytes) ?? kindOf(name)) as Kind; const fit = await fitImage(ctx, { name, bytes, kind }, to); if (!fit) { missing.add(url); resolved.set(url, null); continue; }
     ({ bytes, kind } = fit); let n = byBytes.get(bytes); if (!n) { n = `image${images.size + 1}.${kind === 'jpeg' ? 'jpg' : kind}`; byBytes.set(bytes, n); images.set(n, bytes); }
     const mime = kind === 'svg' ? 'image/svg+xml' : `image/${kind}`; const data = () => `data:${mime};base64,${toBase64(bytes!)}`;
-    if (to === 'pdf') resolved.set(url, n);
+    if (to === 'pdf') resolved.set(url, n); else if (to !== 'md' && !EMBEDS.includes(to)) resolved.set(url, `${stem(baseName(src.name))}_images/${n}`);
     else if (to === 'md') { if (src.kind === 'md' && !/^data:/i.test(url)) { resolved.set(url, url); images.delete(n); } else resolved.set(url, o.images === 'embed' ? data() : `${stem(baseName(src.name))}_images/${n}`); }
     else resolved.set(url, data()); // data 주소로 넣으면 내장·설치 Pandoc 모두 파일 접근 없이 같은 결과를 낸다
   }
@@ -187,8 +226,8 @@ function tidyForMarkdown(blocks: Node[], from: Kind): Node[] {
 }
 /** 받는 쪽이 못 여는 그림 형식은 PNG로 바꾼다. */
 async function fitImage(ctx: ToolContext, f: FileItem, to: DocTarget): Promise<{ bytes: Uint8Array; kind: Kind } | undefined> {
-  const ok: Record<string, Kind[]> = { docx: ['png', 'jpeg', 'gif', 'bmp', 'tiff'], epub: ['png', 'jpeg', 'gif', 'svg'], pdf: ['png', 'jpeg', 'gif', 'svg', 'webp'], html: ['png', 'jpeg', 'gif', 'svg', 'webp', 'avif'], md: IMAGE_KINDS };
-  if (ok[to]?.includes(f.kind)) return f;
+  const ok: Record<string, Kind[]> = { docx: ['png', 'jpeg', 'gif', 'bmp', 'tiff'], epub: ['png', 'jpeg', 'gif', 'svg'], pdf: ['png', 'jpeg', 'gif', 'svg', 'webp'], html: ['png', 'jpeg', 'gif', 'svg', 'webp', 'avif'], odt: ['png', 'jpeg', 'gif', 'svg'], rtf: ['png', 'jpeg'], pptx: ['png', 'jpeg', 'gif'], ipynb: ['png', 'jpeg'], tex: ['png', 'jpeg'] };
+  if ((ok[to] ?? IMAGE_KINDS).includes(f.kind)) return f;
   if (!IMAGE_KINDS.includes(f.kind)) { ctx.note('warn', L(`${/\.(emf|wmf)$/i.test(f.name) ? 'EMF/WMF' : f.kind.toUpperCase()} 그림은 바꿀 수 없어 뺐습니다. Word에서 PNG로 바꿔 넣어 주세요.`, `An ${/\.(emf|wmf)$/i.test(f.name) ? 'EMF/WMF' : f.kind.toUpperCase()} image could not be converted and was left out.`)); return undefined; }
   try { const d = await decodeImage(ctx, f); return { bytes: await encodeImage(ctx, d.px, 'png', { icc: d.icc }), kind: 'png' }; } catch { return undefined; }
 }
