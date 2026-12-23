@@ -23,3 +23,5 @@ export interface AppPlatform {
   macApp?: string;
   onMenu?(cb: (id: string) => void): () => void;
 }
+/** GPL이라 앱을 나눠 주는 화면에는 이 링크를 함께 둔다. */
+export const SOURCE_URL = 'https://github.com/jsbang01357/jisong-toolbox';
