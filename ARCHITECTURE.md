@@ -58,7 +58,7 @@ apps/cli ─────┴────────────────┴�
 ## 다른 프로젝트와의 연결
 
 - **BookFrame**: 책 조판만 맡긴다. `packages/engines/src/bookframe.ts`가 원고 꾸러미와 설정을 만들고, Mac 앱은 `bookframe.rs`, 명령줄은 `engines/src/node.ts`가 실행한다. 넘길 수 있는 설정과 파일 형식은 세 곳이 같은 목록으로 확인한다. 웹에서는 꾸러미(ZIP)까지만 만든다.
-- **CleanText**: 순수 함수 네 파일을 정한 커밋에서 복사하고 해시로 지킨다(`npm run sync:cleantext`). 화면과 저장 기능은 가져오지 않았다.
+- **CleanText**: 순수 함수 네 파일과 상수 한 파일을 정한 커밋에서 복사하고 해시로 지킨다(`npm run sync:cleantext`). 화면과 저장 기능은 가져오지 않았다.
 
 ## 가능 여부 검토
 
