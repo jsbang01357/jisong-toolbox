@@ -1,15 +1,27 @@
-import { decodePDFRawStream, degrees, EncryptedPDFError, PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream } from '@cantoo/pdf-lib';
+import { decodePDFRawStream, degrees, EncryptedPDFError, PDFArray, PDFDict, PDFDocument, PDFInvalidObject, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream } from '@cantoo/pdf-lib';
 import { fail, L, ToolError, type FileItem, type ToolContext } from '@jt/core';
 import { decodeImage, encodeImage, resize, type Pixels } from './image.ts';
 
 export async function openPdf(f: FileItem): Promise<PDFDocument> {
   try { return await PDFDocument.load(f.bytes, { updateMetadata: false, throwOnInvalidObject: false }); }
   catch (e) {
-    if (e instanceof EncryptedPDFError || /encrypt|password/i.test(String((e as Error).message))) throw new ToolError('pdf-locked', L('암호가 걸린 PDF입니다. 미리보기 앱에서 암호를 풀어 다시 저장한 뒤 넣어 주세요.', 'This PDF is password-protected. Remove the password first, then try again.'));
+    if (e instanceof EncryptedPDFError || /encrypt|password/i.test(String((e as Error).message))) throw new ToolError('pdf-locked', L('암호가 걸린 PDF입니다. ‘PDF 암호 풀기’로 암호를 푼 뒤 넣어 주세요.', 'This PDF is password-protected. Unlock it with "Unlock PDF" first.'));
     throw new ToolError('pdf-damaged', L('PDF가 손상되어 열 수 없습니다.', 'The PDF is damaged and cannot be opened.'));
   }
 }
-export const savePdf = async (d: PDFDocument) => new Uint8Array(await d.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false }));
+/** 사용자가 아는 암호로 열어 암호 없는 문서로 만든다. */
+export async function unlockPdf(f: FileItem, password: string): Promise<PDFDocument> {
+  try {
+    const d = await PDFDocument.load(f.bytes, { updateMetadata: false, throwOnInvalidObject: false, password });
+    // 라이브러리가 읽지 못해 원본 그대로 들고 있는 옛 상호 참조와 암호 사전을 버린다. 남으면 풀어도 다시 잠긴 파일이 된다.
+    for (const [r, o] of d.context.enumerateIndirectObjects()) { if (o instanceof PDFInvalidObject) { const b = new Uint8Array(o.sizeInBytes()); o.copyBytesInto(b, 0); if (/\/XRef\b/.test(new TextDecoder('latin1').decode(b))) d.context.delete(r); } else if (o instanceof PDFDict && o.get(PDFName.of('Filter')) === PDFName.of('Standard') && o.has(PDFName.of('O')) && o.has(PDFName.of('U'))) d.context.delete(r); }
+    return d;
+  }
+  catch (e) { if (e instanceof EncryptedPDFError || /encrypt|password/i.test(String((e as Error).message))) throw new ToolError('password', L('암호가 맞지 않습니다.', 'The password is not correct.')); throw new ToolError('pdf-damaged', L('PDF가 손상되었거나 지원하지 않는 방식으로 암호화되어 있습니다.', 'The PDF is damaged or uses an unsupported encryption.')); }
+}
+/** 읽을 때 딸려 온 옛 상호 참조 스트림은 버린다. 남기면 다음에 열 때 옛 암호 표시나 문서 정보를 다시 읽는다. */
+const dropOldXref = (d: PDFDocument) => { for (const [r, o] of d.context.enumerateIndirectObjects()) if (o instanceof PDFRawStream && o.dict.get(PDFName.of('Type')) === PDFName.of('XRef')) d.context.delete(r); return d; };
+export const savePdf = async (d: PDFDocument) => new Uint8Array(await dropOldXref(d).save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false }));
 
 /** '1-3, 5, 8-' 같은 쪽 범위. 적은 순서를 지킨다. */
 export function parsePages(spec: string, total: number): number[] {
@@ -51,7 +63,7 @@ export function stripPdfMeta(d: PDFDocument, o: { attachments: boolean; scripts:
   sweep(d); return [...new Set(removed)];
 }
 /** 아무 데서도 가리키지 않는 객체를 지운다. 참조만 끊긴 스크립트나 첨부가 파일 안에 남지 않게 한다. */
-function sweep(d: PDFDocument) {
+export function sweep(d: PDFDocument) {
   const c = d.context; const seen = new Set<string>(); const todo: unknown[] = Object.values(c.trailerInfo);
   while (todo.length) { const x = todo.pop(); if (x instanceof PDFRef) { if (!seen.has(x.tag)) { seen.add(x.tag); todo.push(c.lookup(x)); } } else if (x instanceof PDFStream) todo.push(x.dict); else if (x instanceof PDFDict) for (const [, v] of x.entries()) todo.push(v); else if (x instanceof PDFArray) for (let i = 0; i < x.size(); i++) todo.push(x.get(i)); }
   for (const [ref] of c.enumerateIndirectObjects()) if (!seen.has(ref.tag)) c.delete(ref);
@@ -59,7 +71,7 @@ function sweep(d: PDFDocument) {
 /** 저장할 때 pdf-lib이 자기 이름을 적지 않도록 빈 정보만 남긴다. */
 export async function saveClean(d: PDFDocument) { return savePdf(d); }
 
-function unpredict(d: Uint8Array, w: number, colors: number, bpc: number): Uint8Array {
+export function unpredict(d: Uint8Array, w: number, colors: number, bpc: number): Uint8Array {
   const bpp = Math.max(1, (colors * bpc) >> 3), row = (w * colors * bpc + 7) >> 3, h = Math.floor(d.length / (row + 1)); const o = new Uint8Array(row * h);
   for (let y = 0; y < h; y++) { const f = d[y * (row + 1)]; for (let x = 0; x < row; x++) { const v = d[y * (row + 1) + 1 + x], a = x >= bpp ? o[y * row + x - bpp] : 0, b = y ? o[(y - 1) * row + x] : 0, c = x >= bpp && y ? o[(y - 1) * row + x - bpp] : 0; let p = 0; if (f === 1) p = a; else if (f === 2) p = b; else if (f === 3) p = (a + b) >> 1; else if (f === 4) { const q = a + b - c, pa = Math.abs(q - a), pb = Math.abs(q - b), pc = Math.abs(q - c); p = pa <= pb && pa <= pc ? a : pb <= pc ? b : c; } o[y * row + x] = v + p; } }
   return o;

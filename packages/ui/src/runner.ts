@@ -1,4 +1,6 @@
-import { L, TIME_LIMIT, timedOut, ToolError, type EngineSettings, type Exec, type HostBridge, type Platform, type TaskResult, type ToolDef } from '@jt/core';
+import { Budget, L, MB, TIME_LIMIT, withBudget, timedOut, ToolError, type EngineSettings, type Exec, type HostBridge, type Platform, type TaskResult, type ToolDef } from '@jt/core';
+import { findTool } from '@jt/tools';
+import { startSession } from './opfs.ts';
 import type { FromWorker, ToWorker } from './worker.ts';
 
 interface Slot { w: Worker; busy: boolean; last?: string; used: number; idle?: ReturnType<typeof setTimeout> }
@@ -7,9 +9,14 @@ const cores = typeof navigator !== 'undefined' ? (navigator.hardwareConcurrency 
 const MAX = Math.min(4, Math.max(2, cores - 2));
 /** 큰 엔진은 동시에 두 개까지만 띄워 메모리를 아낀다. */
 export const lanes = (d: ToolDef) => (d.heavy ? Math.min(2, MAX) : MAX);
+const memory = typeof navigator !== 'undefined' ? ((navigator as { deviceMemory?: number }).deviceMemory ?? (matchMedia('(pointer: coarse)').matches ? 2 : 8)) : 8;
+/** 동시에 쓸 메모리의 어림 한도. 넘치면 차례를 기다린다. */
+export const budget = new Budget(Math.max(400, memory * 220) * MB);
 const stopped = () => new DOMException('cancelled', 'AbortError');
 
-export function createRunner(env: RunnerEnv): Exec {
+export const createRunner = (env: RunnerEnv): Exec => withBudget(rawRunner(env), budget, findTool);
+function rawRunner(env: RunnerEnv): Exec {
+  const session = startSession();
   const slots: Slot[] = []; const queue: (() => void)[] = []; let ids = 0;
   const kill = (s: Slot) => { clearTimeout(s.idle); s.w.terminate(); const i = slots.indexOf(s); if (i >= 0) slots.splice(i, 1); };
   const take = async (tool: string): Promise<Slot> => {
@@ -35,7 +42,7 @@ export function createRunner(env: RunnerEnv): Exec {
         if (data.type === 'progress') { if (data.f === 0 && !data.m) arm(); onProgress(data.f, data.m); } else if (data.type === 'done') { end(false); ok(data.result as TaskResult); } else { end(data.code === 'internal' || data.code === 'memory'); no(new ToolError(data.code, data.message)); }
       };
       w.onerror = (e) => { e.preventDefault?.(); end(true); no(new ToolError('worker', L('처리 중에 멈췄습니다. 파일이 너무 크거나 메모리가 부족할 수 있습니다. 나눠서 다시 해 주세요.', 'Processing stopped. The file may be too large or memory ran out. Try splitting it.'))); };
-      w.postMessage({ type: 'run', id, task, platform: env.platform, settings: env.settings(), native: { pandoc: !!env.host?.pandoc, ocr: !!env.host?.ocr }, base: env.base, versions: env.versions } satisfies ToWorker);
+      w.postMessage({ type: 'run', id, task, platform: env.platform, settings: env.settings(), native: Object.entries(env.host ?? {}).flatMap(([k, f]) => (typeof f === 'function' ? [k] : [])), session, base: env.base, versions: env.versions } satisfies ToWorker);
     });
   };
 }

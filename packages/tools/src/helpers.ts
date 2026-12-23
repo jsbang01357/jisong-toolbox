@@ -5,7 +5,7 @@ export const s = (o: Options, k: string) => String(o[k] ?? ''), n = (o: Options,
 export const sel = (key: string, label: L10n, def: string, choices: [string, L10n | string][], x: Partial<OptionDef> = {}): OptionDef => ({ key, label, type: 'select', default: def, choices: choices.map(([value, l]) => ({ value, label: l })), ...x }) as OptionDef;
 export const bool = (key: string, label: L10n, def: boolean, x: Partial<OptionDef> = {}): OptionDef => ({ key, label, type: 'bool', default: def, ...x }) as OptionDef;
 export const num = (key: string, label: L10n, def: number, min: number, max: number, x: Partial<OptionDef> & { unit?: string; step?: number } = {}): OptionDef => ({ key, label, type: 'number', default: def, min, max, ...x }) as OptionDef;
-export const text = (key: string, label: L10n, x: Partial<OptionDef> & { placeholder?: string; multiline?: boolean; default?: string } = {}): OptionDef => ({ key, label, type: 'text', default: '', ...x }) as OptionDef;
+export const text = (key: string, label: L10n, x: Partial<OptionDef> & { placeholder?: string; multiline?: boolean; default?: string; secret?: boolean } = {}): OptionDef => ({ key, label, type: 'text', default: '', ...x }) as OptionDef;
 export const file = (key: string, label: L10n, accept: Kind[], x: Partial<OptionDef> = {}): OptionDef => ({ key, label, type: 'file', accept, ...x }) as OptionDef;
 export const adv = { advanced: true } as const;
 export const same = (k?: Kind): Kind[] => (k ? [k] : ['txt']);

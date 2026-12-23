@@ -8,7 +8,12 @@ export type Kind =
   | 'md' | 'docx' | 'html' | 'epub' | 'pdf' | 'txt'
   | 'csv' | 'tsv' | 'json' | 'yaml' | 'xlsx'
   | 'png' | 'jpeg' | 'webp' | 'avif' | 'gif' | 'svg' | 'bmp' | 'heic' | 'tiff' | 'ico'
-  | 'zip' | 'bib' | 'csl' | 'other';
+  | 'zip' | 'bib' | 'csl'
+  | 'jsonl' | 'rtf' | 'odt' | 'tex' | 'adoc' | 'rst' | 'org' | 'textile' | 'xml' | 'opml' | 'typ' | 'pptx' | 'ipynb'
+  | 'other';
+
+/** 메모리에 올리지 않고 자리만 가리키는 큰 파일. 작업자에 그대로 넘길 수 있는 값만 담는다. */
+export type FileRef = { type: 'blob'; blob: Blob; size: number } | { type: 'path'; path: string; size: number };
 
 export interface FileItem {
   /** 결과 이름. 폴더 단위 작업에서는 'a/b.md'처럼 상대 경로가 된다. */
@@ -17,7 +22,15 @@ export interface FileItem {
   kind: Kind;
   /** 문서가 참조하는 그림 등. 다음 단계와 저장할 때 함께 움직인다. name은 문서 기준 상대 경로. */
   attachments?: FileItem[];
+  /** 큰 파일은 여기에 자리만 적고 bytes는 비워 둔다. 읽을 때는 ctx.io나 loadItem을 쓴다. */
+  ref?: FileRef;
 }
+
+/** 큰 파일의 일부를 읽는 통로. */
+export interface Reader { size: number; read(start: number, end: number): Promise<Uint8Array> }
+/** 결과를 조금씩 쓰는 통로. close가 돌려주는 파일은 bytes 대신 ref를 가질 수 있다. */
+export interface Sink { write(chunk: Uint8Array): Promise<void>; close(): Promise<FileItem>; abort(): Promise<void> }
+export interface FileIo { open(f: FileItem): Reader; sink(name: string, kind: Kind): Promise<Sink> }
 
 export type Json = string | number | boolean | null;
 export type OptionValue = Json | FileItem;
@@ -28,11 +41,11 @@ export type OptionDef = OptionBase & (
   | { type: 'select'; default: string; choices: { value: string; label: L10n | string }[] }
   | { type: 'bool'; default: boolean }
   | { type: 'number'; default: number; min?: number; max?: number; step?: number; unit?: string }
-  | { type: 'text'; default: string; placeholder?: string; multiline?: boolean }
+  | { type: 'text'; /** 암호처럼 화면에 가리고 어디에도 저장하지 않는 값 */ secret?: boolean; default: string; placeholder?: string; multiline?: boolean }
   | { type: 'file'; accept: Kind[] }
 );
 
-export type Category = 'document' | 'pdf' | 'image' | 'text' | 'data' | 'dev';
+export type Category = 'document' | 'pdf' | 'image' | 'text' | 'data' | 'dev' | 'prep';
 export type Platform = 'web' | 'desktop' | 'cli';
 export type Support = 'full' | 'limited' | 'none';
 
@@ -60,8 +73,18 @@ export interface AssetLoader {
 /** 데스크톱·CLI만 가진 능력. 웹에서는 undefined이고, 도구는 없을 때의 대체 경로를 반드시 갖는다. */
 export interface HostBridge {
   pandoc?(req: NativePandocRequest): Promise<Uint8Array>;
-  ocr?(png: Uint8Array, langs: string[]): Promise<{ text: string; confidence: number }>;
+  ocr?(png: Uint8Array, langs: string[]): Promise<{ text: string; confidence: number; words?: OcrWord[] }>;
+  /** 설치된 BookFrame으로 책을 조판한다. 사용자가 연결을 켠 때만 있다. */
+  bookframe?(req: BookframeRequest): Promise<{ pdf: Uint8Array; report: string }>;
+  /** 큰 파일을 나눠 읽고 임시 폴더에 나눠 쓴다. 데스크톱에만 있다. */
+  readRange?(path: string, start: number, end: number): Promise<Uint8Array>;
+  tempOpen?(name: string): Promise<{ id: number; path: string }>;
+  tempWrite?(id: number, bytes: Uint8Array): Promise<void>;
+  tempClose?(id: number, keep: boolean): Promise<void>;
 }
+/** 글자 인식으로 읽은 조각과 자리. 좌표는 왼쪽 위가 0이고 그림 크기에 대한 비율이다. */
+export interface OcrWord { text: string; x: number; y: number; w: number; h: number }
+export interface BookframeRequest { files: { name: string; bytes: Uint8Array }[]; config: string }
 export interface NativePandocRequest {
   from: string; to: string; input: Uint8Array;
   flags: Record<string, string | number | boolean>;
@@ -76,6 +99,7 @@ export interface ToolContext {
   assets: AssetLoader;
   host?: HostBridge;
   settings: EngineSettings;
+  io: FileIo;
   signal: AbortSignal;
   progress(fraction: number, message?: L10n): void;
   note(level: NoteLevel, message: L10n): void;
@@ -109,6 +133,10 @@ export interface ToolDef {
   /** WASM을 크게 쓰는 도구는 동시에 두 개까지만 돌린다. */
   heavy?: boolean;
   sample?: string;
+  /** 고급 사용자나 Studio가 쓰는 도구. 홈의 간단한 목록에서는 뺀다. */
+  studio?: 'pdf' | 'document' | 'prep';
+  /** 파일을 통째로 올리지 않고 나눠 처리한다. 큰 파일(ref)이 들어오면 run 대신 불린다. 정말로 나눠 처리할 때만 둔다. */
+  stream?(ctx: ToolContext, inputs: FileItem[], o: Options): Promise<ToolResult | undefined>;
   run(ctx: ToolContext, inputs: FileItem[], o: Options): Promise<ToolResult>;
 }
 

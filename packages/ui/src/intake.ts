@@ -1,14 +1,19 @@
-import { baseName, makeFile, type FileItem } from '@jt/core';
+import { baseName, blobReader, kindOf, loadItem, makeFile, makeRefFile, memoryIo, REF_MIN, sizeOf, STREAM_LIMIT, type FileItem, type HostBridge } from '@jt/core';
 import type { Dropped } from './platform.ts';
 import { say } from './i18n.tsx';
 
-export const MAX_FILE = 1024 ** 3;
+export const MAX_FILE = STREAM_LIMIT.web;
+/** 화면에 보여 줄 앞부분만 읽는다. */
+export async function headOf(f: FileItem, n: number, host?: HostBridge): Promise<Uint8Array> { if (!f.ref) return f.bytes.subarray(0, n); const e = Math.min(n, f.ref.size); return f.ref.type === 'blob' ? blobReader(f.ref.blob).read(0, e) : host?.readRange ? host.readRange(f.ref.path, 0, e) : new Uint8Array(); }
+/** 통째로 올린다. 화면에서 직접 읽어야 하는 작은 일에만 쓴다. */
+export const whole = (f: FileItem, host?: HostBridge, limit = 200 * 1048576) => loadItem({ ...memoryIo, open: (q) => (q.ref?.type === 'path' && host?.readRange ? { size: q.ref.size, read: (a, b) => host.readRange!((q.ref as { path: string }).path, a, b) } : memoryIo.open(q)) }, f, limit);
+export { kindOf, sizeOf };
 export async function readFiles(list: { file: File; name: string }[]): Promise<Dropped> {
   const out: Dropped = { files: [], skipped: [] };
   for (const { file, name } of list) {
     if (baseName(name).startsWith('.')) continue;
-    if (file.size > MAX_FILE) { out.skipped.push({ name, reason: say('1GB가 넘는 파일은 열 수 없습니다.', 'Files over 1 GB cannot be opened.') }); continue; }
-    try { out.files.push(makeFile(name.normalize('NFC'), new Uint8Array(await file.arrayBuffer()))); } catch (e) { const l = (e as { l10n?: { ko: string; en: string } }).l10n; out.skipped.push({ name, reason: l ? say(l.ko, l.en) : say('파일을 읽지 못했습니다.', 'The file could not be read.') }); }
+    if (file.size > MAX_FILE) { out.skipped.push({ name, reason: say('브라우저에서는 4GB가 넘는 파일을 열 수 없습니다. Mac 앱이나 명령줄을 써 주세요.', 'Files over 4 GB cannot be opened in the browser. Use the Mac app or the command line.') }); continue; }
+    try { out.files.push(file.size > REF_MIN ? makeRefFile(name.normalize('NFC'), { type: 'blob', blob: file, size: file.size }, new Uint8Array(await file.slice(0, 4096).arrayBuffer())) : makeFile(name.normalize('NFC'), new Uint8Array(await file.arrayBuffer()))); } catch (e) { const l = (e as { l10n?: { ko: string; en: string } }).l10n; out.skipped.push({ name, reason: l ? say(l.ko, l.en) : say('파일을 읽지 못했습니다.', 'The file could not be read.') }); }
   }
   return out;
 }

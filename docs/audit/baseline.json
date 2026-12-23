@@ -1,0 +1,92 @@
+{
+  "pandoc 첫 실행 (짧은 글 → HTML)": {
+    "ms": 322,
+    "rssMB": 625,
+    "inMB": 0,
+    "out": 1
+  },
+  "typst 첫 실행 (짧은 글 → PDF)": {
+    "ms": 531,
+    "rssMB": 631,
+    "inMB": 0,
+    "out": 1
+  },
+  "Word → Markdown (작은 문서)": {
+    "ms": 1380,
+    "rssMB": 637,
+    "inMB": 0,
+    "out": 1
+  },
+  "Markdown → Word (문단 3,000개)": {
+    "ms": 5114,
+    "rssMB": 638,
+    "inMB": 0.4,
+    "out": 1
+  },
+  "Markdown → PDF (문단 3,000개)": {
+    "ms": 3687,
+    "rssMB": 795,
+    "inMB": 0.4,
+    "out": 1
+  },
+  "PDF → PNG 150dpi (2쪽)": {
+    "ms": 1493,
+    "rssMB": 613,
+    "inMB": 0.1,
+    "out": 2
+  },
+  "OCR (스캔 1쪽)": {
+    "ms": 1266,
+    "rssMB": 888,
+    "inMB": 0,
+    "out": 1
+  },
+  "이미지 → WebP (0.5MB)": {
+    "ms": 57,
+    "rssMB": 158,
+    "inMB": 0.5,
+    "out": 1
+  },
+  "CSV → JSON 10MB": {
+    "ms": 461,
+    "rssMB": 598,
+    "inMB": 10,
+    "out": 1
+  },
+  "CSV → JSON 100MB": {
+    "ms": 5673,
+    "rssMB": 2288,
+    "inMB": 100,
+    "out": 1
+  },
+  "줄 중복 제거 100MB": {
+    "ms": 1444,
+    "rssMB": 1209,
+    "inMB": 100,
+    "out": 1
+  },
+  "SHA-256 100MB": {
+    "ms": 204,
+    "rssMB": 252,
+    "inMB": 100,
+    "out": 1
+  },
+  "SHA-256 500MB": {
+    "ms": 937,
+    "rssMB": 648,
+    "inMB": 500,
+    "out": 1
+  },
+  "ZIP 만들기 100MB": {
+    "ms": 1467,
+    "rssMB": 645,
+    "inMB": 100,
+    "out": 1
+  },
+  "작은 글 1,000개 정리": {
+    "ms": 5,
+    "rssMB": 151,
+    "inMB": 0,
+    "out": 1000
+  }
+}

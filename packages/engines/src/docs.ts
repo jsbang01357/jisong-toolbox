@@ -13,6 +13,7 @@ export interface DocOptions {
   mdIn?: 'pandoc' | 'gfm' | 'commonmark'; mdOut?: 'standard' | 'pandoc' | 'gfm'; images?: 'files' | 'embed' | 'drop'; trackChanges?: 'accept' | 'reject' | 'all';
   toc?: boolean; numbering?: boolean; fragment?: boolean; reference?: FileItem; cover?: FileItem; title?: string; author?: string; lang?: string;
   paper?: string; margin?: number; fontSize?: number; font?: 'sans' | 'serif'; leading?: number; pageNumbers?: boolean; verify?: boolean;
+  header?: string; footer?: string; columns?: number; titlePage?: boolean; justify?: boolean; indent?: boolean; subtitle?: string; landscape?: boolean;
 }
 const MD_IN = { pandoc: 'markdown-raw_attribute+lists_without_preceding_blankline+autolink_bare_uris+task_lists', gfm: 'gfm+footnotes+tex_math_dollars+yaml_metadata_block', commonmark: 'commonmark_x-raw_attribute' };
 const MD_OUT = { standard: 'markdown-simple_tables-multiline_tables-grid_tables-fenced_divs-bracketed_spans-header_attributes-link_attributes-fenced_code_attributes-inline_code_attributes-raw_attribute-smart+pipe_tables+task_lists', pandoc: 'markdown-raw_attribute', gfm: 'gfm' };
@@ -28,7 +29,7 @@ export async function convertDocument(ctx: ToolContext, src: FileItem, to: DocTa
   ctx.progress(0.4, L('구조를 정리하는 중', 'Preparing the structure'));
   const meta = doc.meta; const isEmptyMeta = (k: string) => !metaText(meta[k]);
   for (const k of ['header-includes', 'include-before', 'include-after', 'css', 'template', 'bibliography', 'csl', 'stylesheet', 'resource-path']) delete meta[k]; // 문서 안의 설정으로 다른 파일을 읽거나 코드를 넣지 못하게 한다
-  if (o.title) meta.title = metaStr(o.title); if (o.author) meta.author = metaStr(o.author);
+  if (o.title) meta.title = metaStr(o.title); if (o.author) meta.author = metaStr(o.author); if (o.subtitle) meta.subtitle = metaStr(o.subtitle);
   if (o.lang) meta.lang = metaStr(o.lang); else if (isEmptyMeta('lang')) meta.lang = metaStr(/[가-힣]/.test(plain(doc.blocks.slice(0, 40))) ? 'ko' : 'en');
   const cites = !!src.attachments?.some((a) => a.kind === 'bib'); if (before.citation && !cites && to !== 'md') ctx.note('warn', L('인용 표시([@키])가 있지만 참고문헌(.bib) 파일이 없어 글자 그대로 두었습니다.', 'The document has citations but no .bib file was added, so they were left as written.'));
   if (src.kind === 'epub') for (const k of Object.keys(meta)) if (!['title', 'subtitle', 'author', 'creator', 'publisher', 'date', 'lang', 'subject', 'description'].includes(k)) delete meta[k];
@@ -58,7 +59,7 @@ export async function convertDocument(ctx: ToolContext, src: FileItem, to: DocTa
     const ids = new Set<string>(); eachNode(blocks, (n) => { const id = n.t === 'Header' ? n.c[1][0] : ['Div', 'Span'].includes(n.t) ? n.c[0][0] : ''; if (id) ids.add(id); });
     const settle = (all: boolean): Doc => { const go = (n: Node): Node[] | undefined => (n.t === 'Cite' ? mapNodes(n.c[1], go) : n.t === 'Link' && /^#/.test(n.c[2][0]) && (all || !ids.has(decodeId(n.c[2][0].slice(1)))) ? mapNodes(n.c[1], go) : undefined); return { ...shaped, blocks: mapNodes(blocks, go) }; };
     flags['syntax-highlighting'] = 'idiomatic';
-    const layout = { paper: o.paper ?? 'a4', margin: o.margin ?? 25, fontSize: o.fontSize ?? 10.5, font: o.font ?? 'sans', leading: o.leading ?? 1.7, pageNumbers: o.pageNumbers ?? true, toc: !!o.toc, numbering: !!o.numbering, lang: metaText(meta.lang).slice(0, 2) || 'ko', title: metaText(meta.title), author: metaText(meta.author), date: metaText(meta.date) };
+    const layout = { paper: o.paper ?? 'a4', margin: o.margin ?? 25, fontSize: o.fontSize ?? 10.5, font: o.font ?? 'sans', leading: o.leading ?? 1.7, pageNumbers: o.pageNumbers ?? true, toc: !!o.toc, numbering: !!o.numbering, lang: metaText(meta.lang).slice(0, 2) || 'ko', title: metaText(meta.title), author: metaText(meta.author), date: metaText(meta.date), subtitle: metaText(meta.subtitle), header: o.header ?? '', footer: o.footer ?? '', columns: o.columns ?? 1, cover: !!o.titlePage, justify: o.justify ?? true, indent: !!o.indent, landscape: !!o.landscape };
     const set = async (all: boolean) => { const body = dec.decode(await write('typst', settle(all))); ctx.progress(0.75, L('PDF로 조판하는 중', 'Typesetting the PDF')); return typstPdf(ctx, body, images, layout); };
     out = { name, kind: 'pdf', bytes: await set(false).catch((e) => { if (e instanceof ToolError && /label/.test(e.message)) return set(true); throw e; }) };
   } else if (to === 'txt') out = textFile(name, `${dec.decode(await write('plain')).trimEnd()}\n`, 'txt');

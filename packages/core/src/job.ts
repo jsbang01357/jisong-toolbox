@@ -1,8 +1,9 @@
 import { baseName, extOf, uniqueNames } from './files.ts';
-import { L, ToolError, type AssetLoader, type EngineSettings, type FileItem, type HostBridge, type Kind, type L10n, type Note, type Options, type Platform, type ToolContext, type ToolDef, type ToolResult, type View } from './types.ts';
+import { loadItem, LOAD_LIMIT, memoryIo, STREAM_LIMIT } from './io.ts';
+import { L, ToolError, type AssetLoader, type EngineSettings, type FileIo, type FileItem, type HostBridge, type Kind, type L10n, type Note, type Options, type Platform, type ToolContext, type ToolDef, type ToolResult, type View } from './types.ts';
 
 /** 도구를 한 번 부르는 단위. 웹은 작업자(worker)에, CLI는 같은 프로세스에서 실행한다. */
-export interface Task { toolId: string; inputs: FileItem[]; options: Options; label: string }
+export interface Task { toolId: string; inputs: FileItem[]; options: Options; label: string; /** 큰 수가 먼저다. */ priority?: number }
 export interface TaskResult extends ToolResult { notes: Note[] }
 export type Exec = (task: Task, onProgress: (f: number, m?: L10n) => void, signal: AbortSignal) => Promise<TaskResult>;
 
@@ -11,7 +12,7 @@ export const TIME_LIMIT: Record<string, number> = { 'regex-test': 5000, 'batch-r
 export const timedOut = () => new ToolError('timeout', L('5초 안에 끝나지 않아 멈췄습니다. 패턴이 지나치게 되돌아가지 않는지 확인해 주세요.', 'Stopped after 5 seconds. Check the pattern for excessive backtracking.'));
 
 export interface JobError { file: string; code: string; message: L10n }
-export interface JobResult { files: FileItem[]; views: View[]; notes: Note[]; errors: JobError[]; cancelled: boolean; ms: number }
+export interface JobResult { files: FileItem[]; views: View[]; notes: Note[]; errors: JobError[]; cancelled: boolean; ms: number; /** 실패한 입력. 이것만 다시 돌릴 수 있다. */ failed?: FileItem[] }
 export interface JobProgress { fraction: number; done: number; total: number; message?: L10n }
 
 export const accepts = (def: ToolDef, k: Kind) => def.accepts === 'any' || def.accepts.includes(k);
@@ -63,36 +64,42 @@ export const toMessage = (e: unknown): { code: string; message: L10n } => {
 };
 
 /** 파일 하나가 실패해도 나머지는 계속한다. */
-export async function runJob(def: ToolDef, inputs: FileItem[], given: Options, exec: Exec, o: { concurrency?: number; signal?: AbortSignal; onProgress?: (p: JobProgress) => void } = {}): Promise<JobResult> {
+export async function runJob(def: ToolDef, inputs: FileItem[], given: Options, exec: Exec, o: { concurrency?: number; signal?: AbortSignal; onProgress?: (p: JobProgress) => void; /** 조각을 시작하기 전에 기다린다. 잠시 멈추기에 쓴다. */ gate?: () => Promise<void>; priority?: number } = {}): Promise<JobResult> {
   const start = performance.now(); const signal = o.signal ?? new AbortController().signal;
   const options = checkOptions(def, given);
   const { tasks, errors } = planTasks(def, inputs, options);
-  const part = tasks.map(() => 0); const results: (TaskResult | undefined)[] = []; let done = 0, next = 0;
+  const part = tasks.map(() => 0); const results: (TaskResult | undefined)[] = []; const failed: FileItem[] = []; let done = 0, next = 0;
   const emit = (message?: L10n) => o.onProgress?.({ fraction: tasks.length ? part.reduce((a, b) => a + b, 0) / tasks.length : 1, done, total: tasks.length, message });
   const lane = async () => {
     while (next < tasks.length && !signal.aborted) {
+      await o.gate?.(); if (signal.aborted || next >= tasks.length) return;
       const i = next++;
-      try { results[i] = await exec(tasks[i], (f, m) => { part[i] = Math.min(0.99, Math.max(part[i], f)); emit(m); }, signal); }
-      catch (e) { if (signal.aborted) return; errors.push({ file: def.mode === 'each' ? tasks[i].label : '', ...toMessage(e) }); }
+      try { results[i] = await exec(o.priority ? { ...tasks[i], priority: o.priority } : tasks[i], (f, m) => { part[i] = Math.min(0.99, Math.max(part[i], f)); emit(m); }, signal); }
+      catch (e) { if (signal.aborted) return; failed.push(...tasks[i].inputs); errors.push({ file: def.mode === 'each' ? tasks[i].label : '', ...toMessage(e) }); }
       part[i] = 1; done++; emit();
     }
   };
   await Promise.all(Array.from({ length: Math.min(tasks.length, Math.max(1, o.concurrency ?? 1)) }, lane));
   const ok = results.filter((r): r is TaskResult => !!r);
-  return { files: uniqueNames(ok.flatMap((r) => r.files)), views: ok.flatMap((r) => r.views ?? []), notes: ok.flatMap((r) => r.notes), errors, cancelled: signal.aborted, ms: performance.now() - start };
+  return { files: uniqueNames(ok.flatMap((r) => r.files)), views: ok.flatMap((r) => r.views ?? []), notes: ok.flatMap((r) => r.notes), errors, cancelled: signal.aborted, ms: performance.now() - start, ...(failed.length ? { failed } : {}) };
 }
 
-export interface ExecEnv { platform: Platform; assets: AssetLoader; host?: HostBridge; settings: EngineSettings }
+export interface ExecEnv { platform: Platform; assets: AssetLoader; host?: HostBridge; settings: EngineSettings; io?: FileIo }
 /** 실제 실행. worker와 CLI가 함께 쓴다. */
 export async function execTask(find: (id: string) => ToolDef, task: Task, env: ExecEnv, onProgress: (f: number, m?: L10n) => void, signal: AbortSignal): Promise<TaskResult> {
   const def = find(task.toolId); const notes: Note[] = [];
   if (def.support[env.platform] === 'none') throw new ToolError('platform', L('이 환경에서는 쓸 수 없는 도구입니다.', 'This tool is not available on this platform.'));
   const ctx: ToolContext = {
-    ...env, signal,
+    ...env, io: env.io ?? memoryIo, signal,
     progress: (f, m) => { signal.throwIfAborted(); onProgress(f, m); },
     note: (level, message) => notes.push({ level, message, file: def.mode === 'each' ? task.inputs[0]?.name : undefined }),
   };
-  const r = await def.run(ctx, task.inputs, task.options);
+  let inputs = task.inputs; let r: ToolResult | undefined;
+  if (inputs.some((f) => f.ref) || inputs.some((f) => f.attachments?.some((a) => a.ref))) {
+    if (def.stream) { const big = inputs.find((f) => (f.ref?.size ?? 0) > STREAM_LIMIT[env.platform]); if (big) throw new ToolError('too-large', L('이 환경에서 다룰 수 있는 크기를 넘는 파일입니다. 나눠서 넣어 주세요.', 'The file exceeds what this platform can handle. Split it first.')); r = await def.stream(ctx, inputs, task.options); }
+    if (!r) inputs = await Promise.all(inputs.map((f) => loadItem(ctx.io, f, LOAD_LIMIT[env.platform])));
+  }
+  r ??= await def.run(ctx, inputs, task.options);
   signal.throwIfAborted();
   // 글만 다듬는 도구를 거쳐도 문서에 딸린 그림이 사라지지 않게 한다.
   const src = task.inputs.length === 1 ? task.inputs[0] : undefined;

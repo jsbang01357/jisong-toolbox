@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { checkOptions, decodeText, makeFile, parseWorkflow, planTasks, planWorkflow, safeName, uniqueNames, withKind } from '@jt/core';
 import { findTool, getTool, PRESETS, searchTools, TOOLS } from '@jt/tools';
-import { str } from '../env.ts';
+import { fixture, str, txt } from '../env.ts';
+
+/** 0.1.0에서 꺼내 둔 도구 약속. 사용자가 저장한 워크플로우와 스크립트가 여기에 기대므로 고치지 않는다. */
+const v1 = JSON.parse(txt(fixture('v1-tools.json'))) as { tools: { id: string; category: string; mode: string; accepts: string[] | 'any'; options: Record<string, unknown> }[]; presets: { id: string; steps: string[] }[] };
 
 describe('파일', () => {
   it('머리말 크기가 다른 BMP도 알아본다 (macOS는 124바이트로 저장한다)', () => { for (const h of [12, 40, 108, 124]) { const b = new Uint8Array(60); b.set([0x42, 0x4d]); b[14] = h; expect(makeFile('a.bmp', b).kind).toBe('bmp'); } expect(() => makeFile('a.bmp', new Uint8Array(60).fill(0x42))).toThrow(); });
@@ -19,8 +22,12 @@ describe('파일', () => {
   });
 });
 describe('도구 목록', () => {
-  it('요청한 50개와 jCloud 도구 2개가 있고 정의가 온전하다', () => {
-    expect(TOOLS.length).toBe(52); expect(new Set(TOOLS.map((x) => x.id)).size).toBe(52);
+  it('0.1.0의 도구 52개가 같은 id, 옵션, 기본값으로 남아 있다', () => {
+    expect(v1.tools).toHaveLength(52); for (const o of v1.tools) { const d = getTool(o.id); expect(d.mode, o.id).toBe(o.mode); expect(d.category, o.id).toBe(o.category); if (d.accepts !== 'any') expect(d.accepts, o.id).toEqual(expect.arrayContaining(o.accepts as string[])); for (const [k, v] of Object.entries(o.options)) { const x = d.options.find((q) => q.key === k)!; expect(x, `${o.id}.${k}`).toBeTruthy(); if (v === 'file') expect(x.type).toBe('file'); else if (Array.isArray(v)) { expect((x as { default: unknown }).default, `${o.id}.${k}`).toBe(v[0]); expect((x as { choices: { value: string }[] }).choices.map((c) => c.value), `${o.id}.${k}`).toEqual(expect.arrayContaining(v[1] as string[])); } else expect((x as { default: unknown }).default, `${o.id}.${k}`).toBe(v); } }
+    for (const p of v1.presets) expect(PRESETS.find((x) => x.id === p.id)?.steps.map((s) => s.tool), p.id).toEqual(p.steps);
+  });
+  it('모든 도구의 정의가 온전하다', () => {
+    expect(new Set(TOOLS.map((x) => x.id)).size).toBe(TOOLS.length);
     for (const d of TOOLS) { expect(d.name.ko && d.name.en && d.desc.ko && d.desc.en, d.id).toBeTruthy(); expect(() => checkOptions(d, {}), d.id).not.toThrow(); expect(new Set(d.options.map((o) => o.key)).size, d.id).toBe(d.options.length); const k = d.accepts === 'any' ? 'txt' : d.accepts[0]; expect(Array.isArray(d.produces(k, checkOptions(d, {}))), d.id).toBe(true); }
   });
   it('한국어와 영어로 찾는다', () => { expect(searchTools('워드 마크다운')[0].id).toBe('docx-to-md'); expect(searchTools('unzip').map((x) => x.id)).toContain('zip-extract'); expect(searchTools('없는도구xyz')).toEqual([]); });

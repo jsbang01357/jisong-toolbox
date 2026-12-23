@@ -35,3 +35,11 @@ export async function pageLines(doc: PDFDocumentProxy, index: number): Promise<L
   }
   page.cleanup(); return lines.map((l) => ({ text: l.text.normalize('NFC').replace(/[ \u00a0]+$/g, ''), size: l.size, x: l.x, y: l.y })).filter((l) => l.text.trim());
 }
+/** 글자 조각과 자리. 보이는 쪽의 왼쪽 위가 0, 크기가 1인 비율이다. */
+export interface Piece { text: string; x: number; y: number; w: number; h: number; /** 글이 가로로 놓였는지 */ flat: boolean }
+export async function pagePieces(doc: PDFDocumentProxy, index: number): Promise<Piece[]> {
+  const page = await doc.getPage(index + 1); const vp = page.getViewport({ scale: 1 }); const { items } = await page.getTextContent({ includeMarkedContent: false }); const out: Piece[] = [];
+  for (const it of items as any[]) { if (!it.str) continue; const m = it.transform; const size = Math.hypot(m[2], m[3]) || it.height || 1, len = Math.hypot(m[0], m[1]) || 1; const ux = m[0] / len, uy = m[1] / len, vx = m[2] / size, vy = m[3] / size; const pts = [[0, -0.25 * size], [it.width, -0.25 * size], [0, size], [it.width, size]].map(([a, b]) => vp.convertToViewportPoint(m[4] + ux * a + vx * b, m[5] + uy * a + vy * b)); const xs = pts.map((p) => p[0] / vp.width), ys = pts.map((p) => p[1] / vp.height); const x = Math.min(...xs), y = Math.min(...ys); const w = Math.max(...xs) - x, h = Math.max(...ys) - y; out.push({ text: it.str, x, y, w, h, flat: w * vp.width >= h * vp.height * 0.8 || it.str.length < 2 }); }
+  page.cleanup(); return out;
+}
+export const pdfOps = async () => (await pdfjs()).OPS as unknown as Record<string, number>;

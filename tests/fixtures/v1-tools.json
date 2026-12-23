@@ -1,0 +1,1353 @@
+{
+ "tools": [
+  {
+   "id": "docx-to-md",
+   "category": "document",
+   "mode": "each",
+   "accepts": [
+    "docx"
+   ],
+   "options": {
+    "images": [
+     "files",
+     [
+      "files",
+      "embed",
+      "drop"
+     ]
+    ],
+    "mdOut": [
+     "standard",
+     [
+      "standard",
+      "gfm",
+      "pandoc"
+     ]
+    ],
+    "trackChanges": [
+     "accept",
+     [
+      "accept",
+      "reject",
+      "all"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "md-to-docx",
+   "category": "document",
+   "mode": "each",
+   "accepts": [
+    "md"
+   ],
+   "options": {
+    "toc": false,
+    "numbering": false,
+    "title": "",
+    "author": "",
+    "reference": "file",
+    "mdIn": [
+     "pandoc",
+     [
+      "pandoc",
+      "gfm",
+      "commonmark"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "md-to-html",
+   "category": "document",
+   "mode": "each",
+   "accepts": [
+    "md"
+   ],
+   "options": {
+    "toc": false,
+    "fragment": false,
+    "numbering": false,
+    "title": "",
+    "author": "",
+    "mdIn": [
+     "pandoc",
+     [
+      "pandoc",
+      "gfm",
+      "commonmark"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "html-to-md",
+   "category": "document",
+   "mode": "each",
+   "accepts": [
+    "html"
+   ],
+   "options": {
+    "images": [
+     "files",
+     [
+      "files",
+      "embed",
+      "drop"
+     ]
+    ],
+    "mdOut": [
+     "standard",
+     [
+      "standard",
+      "gfm",
+      "pandoc"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "md-to-pdf",
+   "category": "document",
+   "mode": "each",
+   "accepts": [
+    "md"
+   ],
+   "options": {
+    "paper": [
+     "a4",
+     [
+      "a4",
+      "a5",
+      "iso-b5",
+      "us-letter"
+     ]
+    ],
+    "font": [
+     "sans",
+     [
+      "sans",
+      "serif"
+     ]
+    ],
+    "fontSize": 10.5,
+    "margin": 25,
+    "leading": 1.7,
+    "pageNumbers": true,
+    "toc": false,
+    "numbering": false,
+    "title": "",
+    "author": "",
+    "mdIn": [
+     "pandoc",
+     [
+      "pandoc",
+      "gfm",
+      "commonmark"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "md-to-epub",
+   "category": "document",
+   "mode": "each",
+   "accepts": [
+    "md"
+   ],
+   "options": {
+    "toc": true,
+    "cover": "file",
+    "numbering": false,
+    "title": "",
+    "author": "",
+    "mdIn": [
+     "pandoc",
+     [
+      "pandoc",
+      "gfm",
+      "commonmark"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "epub-to-md",
+   "category": "document",
+   "mode": "each",
+   "accepts": [
+    "epub"
+   ],
+   "options": {
+    "images": [
+     "files",
+     [
+      "files",
+      "embed",
+      "drop"
+     ]
+    ],
+    "mdOut": [
+     "standard",
+     [
+      "standard",
+      "gfm",
+      "pandoc"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "docx-to-html",
+   "category": "document",
+   "mode": "each",
+   "accepts": [
+    "docx"
+   ],
+   "options": {
+    "toc": false,
+    "fragment": false,
+    "numbering": false,
+    "title": "",
+    "author": "",
+    "trackChanges": [
+     "accept",
+     [
+      "accept",
+      "reject",
+      "all"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "doc-metadata",
+   "category": "document",
+   "mode": "each",
+   "accepts": [
+    "docx",
+    "epub",
+    "md"
+   ],
+   "options": {
+    "action": [
+     "view",
+     [
+      "view",
+      "edit",
+      "clean"
+     ]
+    ],
+    "title": "",
+    "author": "",
+    "subject": "",
+    "keywords": "",
+    "description": "",
+    "language": "",
+    "date": "",
+    "publisher": ""
+   }
+  },
+  {
+   "id": "doc-batch",
+   "category": "document",
+   "mode": "each",
+   "accepts": [
+    "md",
+    "docx",
+    "html",
+    "epub",
+    "txt"
+   ],
+   "options": {
+    "to": [
+     "md",
+     [
+      "md",
+      "docx",
+      "html",
+      "epub",
+      "pdf",
+      "txt"
+     ]
+    ],
+    "toc": false,
+    "images": [
+     "files",
+     [
+      "files",
+      "embed",
+      "drop"
+     ]
+    ],
+    "paper": [
+     "a4",
+     [
+      "a4",
+      "a5",
+      "iso-b5",
+      "us-letter"
+     ]
+    ],
+    "font": [
+     "sans",
+     [
+      "sans",
+      "serif"
+     ]
+    ],
+    "fontSize": 10.5,
+    "margin": 25,
+    "leading": 1.7,
+    "pageNumbers": true,
+    "numbering": false,
+    "mdIn": [
+     "pandoc",
+     [
+      "pandoc",
+      "gfm",
+      "commonmark"
+     ]
+    ],
+    "trackChanges": [
+     "accept",
+     [
+      "accept",
+      "reject",
+      "all"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "pdf-merge",
+   "category": "pdf",
+   "mode": "all",
+   "accepts": [
+    "pdf"
+   ],
+   "options": {
+    "name": "merged"
+   }
+  },
+  {
+   "id": "pdf-split",
+   "category": "pdf",
+   "mode": "each",
+   "accepts": [
+    "pdf"
+   ],
+   "options": {
+    "by": [
+     "every",
+     [
+      "every",
+      "ranges"
+     ]
+    ],
+    "size": 1,
+    "ranges": ""
+   }
+  },
+  {
+   "id": "pdf-rotate",
+   "category": "pdf",
+   "mode": "each",
+   "accepts": [
+    "pdf"
+   ],
+   "options": {
+    "angle": [
+     "90",
+     [
+      "90",
+      "180",
+      "270"
+     ]
+    ],
+    "pages": ""
+   }
+  },
+  {
+   "id": "pdf-compress",
+   "category": "pdf",
+   "mode": "each",
+   "accepts": [
+    "pdf"
+   ],
+   "options": {
+    "level": [
+     "balanced",
+     [
+      "light",
+      "balanced",
+      "strong"
+     ]
+    ],
+    "gray": false
+   }
+  },
+  {
+   "id": "pdf-extract",
+   "category": "pdf",
+   "mode": "each",
+   "accepts": [
+    "pdf"
+   ],
+   "options": {
+    "pages": "",
+    "invert": false
+   }
+  },
+  {
+   "id": "pdf-to-image",
+   "category": "pdf",
+   "mode": "each",
+   "accepts": [
+    "pdf"
+   ],
+   "options": {
+    "format": [
+     "png",
+     [
+      "png",
+      "jpeg",
+      "webp"
+     ]
+    ],
+    "dpi": 150,
+    "pages": "",
+    "quality": 85
+   }
+  },
+  {
+   "id": "pdf-to-text",
+   "category": "pdf",
+   "mode": "each",
+   "accepts": [
+    "pdf"
+   ],
+   "options": {
+    "format": [
+     "txt",
+     [
+      "txt",
+      "md"
+     ]
+    ],
+    "pages": "",
+    "marks": false
+   }
+  },
+  {
+   "id": "pdf-ocr",
+   "category": "pdf",
+   "mode": "each",
+   "accepts": [
+    "pdf",
+    "png",
+    "jpeg",
+    "webp",
+    "heic",
+    "tiff",
+    "bmp",
+    "avif"
+   ],
+   "options": {
+    "lang": [
+     "kor+eng",
+     [
+      "kor+eng",
+      "kor",
+      "eng"
+     ]
+    ],
+    "format": [
+     "txt",
+     [
+      "txt",
+      "md"
+     ]
+    ],
+    "pages": "",
+    "dpi": 250
+   }
+  },
+  {
+   "id": "pdf-clean-metadata",
+   "category": "pdf",
+   "mode": "each",
+   "accepts": [
+    "pdf"
+   ],
+   "options": {
+    "scripts": true,
+    "attachments": false,
+    "annotations": false
+   }
+  },
+  {
+   "id": "image-to-pdf",
+   "category": "pdf",
+   "mode": "all",
+   "accepts": [
+    "png",
+    "jpeg",
+    "webp",
+    "avif",
+    "gif",
+    "svg",
+    "bmp",
+    "heic",
+    "tiff"
+   ],
+   "options": {
+    "size": [
+     "a4",
+     [
+      "a4",
+      "a5",
+      "b5",
+      "letter",
+      "fit"
+     ]
+    ],
+    "orientation": [
+     "auto",
+     [
+      "auto",
+      "portrait",
+      "landscape"
+     ]
+    ],
+    "margin": 10,
+    "name": ""
+   }
+  },
+  {
+   "id": "image-convert",
+   "category": "image",
+   "mode": "each",
+   "accepts": [
+    "png",
+    "jpeg",
+    "webp",
+    "avif",
+    "gif",
+    "bmp",
+    "heic",
+    "tiff",
+    "svg"
+   ],
+   "options": {
+    "format": [
+     "webp",
+     [
+      "webp",
+      "jpeg",
+      "png",
+      "avif"
+     ]
+    ],
+    "quality": 82,
+    "lossless": false,
+    "background": "#ffffff"
+   }
+  },
+  {
+   "id": "image-compress",
+   "category": "image",
+   "mode": "each",
+   "accepts": [
+    "png",
+    "jpeg",
+    "webp",
+    "avif",
+    "gif",
+    "bmp",
+    "heic",
+    "tiff"
+   ],
+   "options": {
+    "format": [
+     "keep",
+     [
+      "keep",
+      "webp",
+      "jpeg",
+      "png",
+      "avif"
+     ]
+    ],
+    "quality": 75,
+    "background": "#ffffff"
+   }
+  },
+  {
+   "id": "image-resize",
+   "category": "image",
+   "mode": "each",
+   "accepts": [
+    "png",
+    "jpeg",
+    "webp",
+    "avif",
+    "gif",
+    "bmp",
+    "heic",
+    "tiff",
+    "svg"
+   ],
+   "options": {
+    "by": [
+     "fit",
+     [
+      "fit",
+      "percent",
+      "exact"
+     ]
+    ],
+    "width": 1920,
+    "height": 1920,
+    "percent": 50,
+    "enlarge": false,
+    "format": [
+     "keep",
+     [
+      "keep",
+      "webp",
+      "jpeg",
+      "png",
+      "avif"
+     ]
+    ],
+    "quality": 88,
+    "background": "#ffffff"
+   }
+  },
+  {
+   "id": "image-exif",
+   "category": "image",
+   "mode": "each",
+   "accepts": [
+    "jpeg",
+    "png",
+    "webp",
+    "heic",
+    "avif",
+    "tiff"
+   ],
+   "options": {
+    "action": [
+     "remove",
+     [
+      "remove",
+      "view"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "svg-to-png",
+   "category": "image",
+   "mode": "each",
+   "accepts": [
+    "svg"
+   ],
+   "options": {
+    "by": [
+     "scale",
+     [
+      "scale",
+      "width"
+     ]
+    ],
+    "scale": 2,
+    "width": 1024,
+    "background": ""
+   }
+  },
+  {
+   "id": "image-crop",
+   "category": "image",
+   "mode": "each",
+   "accepts": [
+    "png",
+    "jpeg",
+    "webp",
+    "avif",
+    "gif",
+    "bmp",
+    "heic",
+    "tiff",
+    "svg"
+   ],
+   "options": {
+    "ratio": [
+     "free",
+     [
+      "free",
+      "1:1",
+      "4:3",
+      "3:2",
+      "16:9",
+      "3:4",
+      "9:16"
+     ]
+    ],
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 100,
+    "format": [
+     "keep",
+     [
+      "keep",
+      "webp",
+      "jpeg",
+      "png",
+      "avif"
+     ]
+    ],
+    "quality": 92,
+    "background": "#ffffff"
+   }
+  },
+  {
+   "id": "favicon",
+   "category": "image",
+   "mode": "each",
+   "accepts": [
+    "png",
+    "jpeg",
+    "webp",
+    "avif",
+    "gif",
+    "bmp",
+    "heic",
+    "tiff",
+    "svg"
+   ],
+   "options": {
+    "siteName": "My site",
+    "color": "#ffffff",
+    "pad": true
+   }
+  },
+  {
+   "id": "text-cleaner",
+   "category": "text",
+   "mode": "each",
+   "accepts": [
+    "txt",
+    "md",
+    "csv",
+    "tsv",
+    "json",
+    "yaml",
+    "html"
+   ],
+   "options": {
+    "mode": [
+     "basic",
+     [
+      "basic",
+      "plain",
+      "word"
+     ]
+    ],
+    "bullets": true,
+    "numbered": false,
+    "multiSpace": true,
+    "lineNumbers": false,
+    "urls": false,
+    "special": false,
+    "merge": false,
+    "links": true,
+    "code": true,
+    "lists": true
+   }
+  },
+  {
+   "id": "text-count",
+   "category": "text",
+   "mode": "each",
+   "accepts": [
+    "txt",
+    "md",
+    "csv",
+    "tsv",
+    "json",
+    "yaml",
+    "html"
+   ],
+   "options": {}
+  },
+  {
+   "id": "text-normalize",
+   "category": "text",
+   "mode": "each",
+   "accepts": [
+    "txt",
+    "md",
+    "csv",
+    "tsv",
+    "json",
+    "yaml",
+    "html"
+   ],
+   "options": {
+    "invisible": true,
+    "spaces": true,
+    "width": true,
+    "trim": true,
+    "quotes": [
+     "keep",
+     [
+      "keep",
+      "straight",
+      "curly"
+     ]
+    ],
+    "case": [
+     "keep",
+     [
+      "keep",
+      "lower",
+      "upper"
+     ]
+    ],
+    "dash": [
+     "keep",
+     [
+      "keep",
+      "hyphen"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "text-diff",
+   "category": "text",
+   "mode": "all",
+   "accepts": [
+    "txt",
+    "md",
+    "csv",
+    "tsv",
+    "json",
+    "yaml",
+    "html"
+   ],
+   "options": {
+    "by": [
+     "word",
+     [
+      "line",
+      "word",
+      "char"
+     ]
+    ],
+    "space": false
+   }
+  },
+  {
+   "id": "regex-test",
+   "category": "text",
+   "mode": "each",
+   "accepts": [
+    "txt",
+    "md",
+    "csv",
+    "tsv",
+    "json",
+    "yaml",
+    "html"
+   ],
+   "options": {
+    "pattern": "",
+    "flags": "g",
+    "replaceOn": false,
+    "replace": ""
+   }
+  },
+  {
+   "id": "markdown-preview",
+   "category": "text",
+   "mode": "each",
+   "accepts": [
+    "md",
+    "txt"
+   ],
+   "options": {}
+  },
+  {
+   "id": "dedupe-lines",
+   "category": "text",
+   "mode": "each",
+   "accepts": [
+    "txt",
+    "md",
+    "csv",
+    "tsv",
+    "json",
+    "yaml",
+    "html"
+   ],
+   "options": {
+    "trim": true,
+    "case": false,
+    "blank": false,
+    "sort": [
+     "none",
+     [
+      "none",
+      "asc",
+      "desc"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "line-breaks",
+   "category": "text",
+   "mode": "each",
+   "accepts": [
+    "txt",
+    "md",
+    "csv",
+    "tsv",
+    "json",
+    "yaml",
+    "html"
+   ],
+   "options": {
+    "mode": [
+     "join",
+     [
+      "join",
+      "blank",
+      "none"
+     ]
+    ],
+    "max": 1,
+    "eol": [
+     "lf",
+     [
+      "lf",
+      "crlf"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "unicode-normalize",
+   "category": "text",
+   "mode": "each",
+   "accepts": [
+    "txt",
+    "md",
+    "csv",
+    "tsv",
+    "json",
+    "yaml",
+    "html"
+   ],
+   "options": {
+    "form": [
+     "NFC",
+     [
+      "NFC",
+      "NFD",
+      "NFKC",
+      "NFKD"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "csv-json",
+   "category": "data",
+   "mode": "each",
+   "accepts": [
+    "csv",
+    "tsv",
+    "json"
+   ],
+   "options": {
+    "types": true,
+    "indent": 2,
+    "delimiter": [
+     "",
+     [
+      "",
+      ",",
+      ";",
+      "\t",
+      "|"
+     ]
+    ],
+    "bom": true
+   }
+  },
+  {
+   "id": "excel-csv",
+   "category": "data",
+   "mode": "each",
+   "accepts": [
+    "xlsx",
+    "csv",
+    "tsv"
+   ],
+   "options": {
+    "sheets": [
+     "all",
+     [
+      "all",
+      "first"
+     ]
+    ],
+    "types": true,
+    "delimiter": [
+     "",
+     [
+      "",
+      ",",
+      ";",
+      "\t",
+      "|"
+     ]
+    ],
+    "bom": true,
+    "guard": false
+   }
+  },
+  {
+   "id": "json-yaml",
+   "category": "data",
+   "mode": "each",
+   "accepts": [
+    "json",
+    "yaml"
+   ],
+   "options": {
+    "indent": 2
+   }
+  },
+  {
+   "id": "json-format",
+   "category": "data",
+   "mode": "each",
+   "accepts": [
+    "json",
+    "txt"
+   ],
+   "options": {
+    "style": [
+     "2",
+     [
+      "2",
+      "4",
+      "tab",
+      "min"
+     ]
+    ],
+    "sort": false
+   }
+  },
+  {
+   "id": "csv-preview",
+   "category": "data",
+   "mode": "each",
+   "accepts": [
+    "csv",
+    "tsv",
+    "xlsx"
+   ],
+   "options": {
+    "limit": 200,
+    "delimiter": [
+     "",
+     [
+      "",
+      ",",
+      ";",
+      "\t",
+      "|"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dedupe-rows",
+   "category": "data",
+   "mode": "each",
+   "accepts": [
+    "csv",
+    "tsv"
+   ],
+   "options": {
+    "columns": "",
+    "keep": [
+     "first",
+     [
+      "first",
+      "last"
+     ]
+    ],
+    "loose": true,
+    "delimiter": [
+     "",
+     [
+      "",
+      ",",
+      ";",
+      "\t",
+      "|"
+     ]
+    ],
+    "bom": true
+   }
+  },
+  {
+   "id": "table-to-markdown",
+   "category": "data",
+   "mode": "each",
+   "accepts": [
+    "csv",
+    "tsv",
+    "xlsx",
+    "txt"
+   ],
+   "options": {
+    "align": [
+     "auto",
+     [
+      "auto",
+      "left",
+      "center"
+     ]
+    ],
+    "pad": true,
+    "delimiter": [
+     "",
+     [
+      "",
+      ",",
+      ";",
+      "\t",
+      "|"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "tsv-csv",
+   "category": "data",
+   "mode": "each",
+   "accepts": [
+    "tsv",
+    "csv",
+    "txt"
+   ],
+   "options": {
+    "bom": true,
+    "quote": false
+   }
+  },
+  {
+   "id": "settlement",
+   "category": "data",
+   "mode": "all",
+   "accepts": [],
+   "options": {
+    "people": "",
+    "expenses": ""
+   }
+  },
+  {
+   "id": "qr-code",
+   "category": "dev",
+   "mode": "each",
+   "accepts": [
+    "txt"
+   ],
+   "options": {
+    "format": [
+     "png",
+     [
+      "png",
+      "svg"
+     ]
+    ],
+    "size": 512,
+    "level": [
+     "M",
+     [
+      "L",
+      "M",
+      "Q",
+      "H"
+     ]
+    ],
+    "margin": 4,
+    "dark": "#000000",
+    "light": "#ffffff"
+   }
+  },
+  {
+   "id": "base64",
+   "category": "dev",
+   "mode": "each",
+   "accepts": "any",
+   "options": {
+    "dir": [
+     "encode",
+     [
+      "encode",
+      "decode"
+     ]
+    ],
+    "url": false,
+    "dataUrl": false
+   }
+  },
+  {
+   "id": "url-encode",
+   "category": "dev",
+   "mode": "each",
+   "accepts": [
+    "txt"
+   ],
+   "options": {
+    "dir": [
+     "decode",
+     [
+      "decode",
+      "encode"
+     ]
+    ],
+    "scope": [
+     "component",
+     [
+      "component",
+      "uri"
+     ]
+    ],
+    "plus": false
+   }
+  },
+  {
+   "id": "hash",
+   "category": "dev",
+   "mode": "each",
+   "accepts": "any",
+   "options": {
+    "algo": [
+     "all",
+     [
+      "all",
+      "MD5",
+      "SHA-1",
+      "SHA-256",
+      "SHA-512",
+      "CRC32"
+     ]
+    ],
+    "expect": ""
+   }
+  },
+  {
+   "id": "zip-create",
+   "category": "dev",
+   "mode": "all",
+   "accepts": "any",
+   "options": {
+    "name": "archive",
+    "level": [
+     "6",
+     [
+      "0",
+      "6",
+      "9"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "zip-extract",
+   "category": "dev",
+   "mode": "each",
+   "accepts": [
+    "zip"
+   ],
+   "options": {
+    "folder": true,
+    "junk": true,
+    "limit": 1024
+   }
+  },
+  {
+   "id": "batch-rename",
+   "category": "dev",
+   "mode": "all",
+   "accepts": "any",
+   "options": {
+    "pattern": "{name}",
+    "find": "",
+    "replace": "",
+    "regex": false,
+    "start": 1,
+    "case": [
+     "keep",
+     [
+      "keep",
+      "lower",
+      "upper"
+     ]
+    ],
+    "nfc": true,
+    "space": false
+   }
+  }
+ ],
+ "presets": [
+  {
+   "id": "word-to-ebook",
+   "steps": [
+    "docx-to-md",
+    "text-normalize",
+    "md-to-epub"
+   ]
+  },
+  {
+   "id": "pdf-text-zip",
+   "steps": [
+    "pdf-to-text",
+    "zip-create"
+   ]
+  },
+  {
+   "id": "photos-for-web",
+   "steps": [
+    "image-resize",
+    "image-convert",
+    "image-exif"
+   ]
+  },
+  {
+   "id": "csv-clean-json",
+   "steps": [
+    "dedupe-rows",
+    "csv-json"
+   ]
+  },
+  {
+   "id": "manuscript-docx-html",
+   "steps": [
+    "md-to-docx",
+    "md-to-html"
+   ]
+  }
+ ]
+}

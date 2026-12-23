@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Exec } from '@jt/core';
 import { CATEGORIES, findTool, searchTools, TOOLS } from '@jt/tools';
-import { Ctx, type AppCtx, type Engines } from './context.ts';
+import { Ctx, queue, type AppCtx, type Engines } from './context.ts';
 import { Home } from './Home.tsx';
 import { useT } from './i18n.tsx';
 import { CAT_ICON, Ico, IconBtn, type Name } from './icons.tsx';
@@ -16,7 +16,7 @@ const path = () => decodeURIComponent(location.hash.replace(/^#/, '') || '/');
 export function App({ platform, exec, engines }: { platform: AppPlatform; exec: Exec; engines: Engines }) {
   const { x, tr, lang } = useT(); const theme = useStore((s) => s.theme); const [route, setRoute] = useState(path); const [note, setNote] = useState<{ id: number; s: string }>(); const [menu, setMenu] = useState(false); const [q, setQ] = useState(''); const main = useRef<HTMLElement>(null), find = useRef<HTMLInputElement>(null); const [seq, setSeq] = useState(0);
   const go = useCallback((p: string) => { if (path() === p) setSeq((n) => n + 1); location.hash = `#${p}`; }, []);
-  const toast = useCallback((s: string) => setNote({ id: Date.now(), s }), []); const ctx = useMemo<AppCtx>(() => ({ platform, exec, engines, toast, go }), [platform, exec, engines, toast, go]);
+  const toast = useCallback((s: string) => setNote({ id: Date.now(), s }), []); const ctx = useMemo<AppCtx>(() => ({ platform, exec, engines, toast, go, queue }), [platform, exec, engines, toast, go]);
   useEffect(() => { const f = () => { setRoute(path()); setMenu(false); setQ(''); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(undefined), 5000); return () => clearTimeout(t); }, [note]);
   useEffect(() => { const d = document.documentElement; if (theme === 'system') delete d.dataset.theme; else d.dataset.theme = theme; }, [theme]);

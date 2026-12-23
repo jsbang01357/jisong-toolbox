@@ -1,8 +1,9 @@
 import { L, ToolError, type Category, type L10n, type ToolDef } from '@jt/core';
-import { dataTools } from './data.ts'; import { devTools } from './dev.ts'; import { documentTools } from './document.ts'; import { imageTools } from './image.ts'; import { pdfTools } from './pdf.ts'; import { textTools } from './text.ts';
+import { dataTools } from './data.ts'; import { devTools } from './dev.ts'; import { documentTools } from './document.ts'; import { imageTools } from './image.ts'; import { pdfTools } from './pdf.ts';
+import { pdfStudioTools } from './pdfstudio.ts'; import { textTools } from './text.ts';
 export * from './presets.ts';
 
-export const TOOLS: ToolDef[] = [...documentTools, ...pdfTools, ...imageTools, ...textTools, ...dataTools, ...devTools];
+export const TOOLS: ToolDef[] = [...documentTools, ...pdfTools, ...pdfStudioTools, ...imageTools, ...textTools, ...dataTools, ...devTools];
 const byId = new Map(TOOLS.map((x) => [x.id, x]));
 export const findTool = (id: string): ToolDef | undefined => byId.get(id);
 export const getTool = (id: string): ToolDef => byId.get(id) ?? (() => { throw new ToolError('unknown-tool', L(`없는 도구입니다: ${id}`, `Unknown tool: ${id}`)); })();

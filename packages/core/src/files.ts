@@ -1,19 +1,21 @@
-import { ToolError, L, type FileItem, type Kind } from './types.ts';
+import { ToolError, L, type FileItem, type FileRef, type Kind } from './types.ts';
 
 const EXT: Record<string, Kind> = {
   md: 'md', markdown: 'md', mdown: 'md', docx: 'docx', html: 'html', htm: 'html', xhtml: 'html', epub: 'epub', pdf: 'pdf',
   txt: 'txt', text: 'txt', log: 'txt', csv: 'csv', tsv: 'tsv', tab: 'tsv', json: 'json', yaml: 'yaml', yml: 'yaml', xlsx: 'xlsx', xlsm: 'xlsx',
   png: 'png', jpg: 'jpeg', jpeg: 'jpeg', webp: 'webp', avif: 'avif', gif: 'gif', svg: 'svg', bmp: 'bmp', heic: 'heic', heif: 'heic', tif: 'tiff', tiff: 'tiff', ico: 'ico',
   zip: 'zip', bib: 'bib', csl: 'csl',
+  jsonl: 'jsonl', ndjson: 'jsonl', rtf: 'rtf', odt: 'odt', tex: 'tex', latex: 'tex', ltx: 'tex', adoc: 'adoc', asciidoc: 'adoc', rst: 'rst', org: 'org', textile: 'textile', xml: 'xml', nxml: 'xml', jats: 'xml', opml: 'opml', typ: 'typ', pptx: 'pptx', ipynb: 'ipynb',
 };
 export const MIME: Record<Kind, string> = {
   md: 'text/markdown', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', html: 'text/html', epub: 'application/epub+zip', pdf: 'application/pdf',
   txt: 'text/plain', csv: 'text/csv', tsv: 'text/tab-separated-values', json: 'application/json', yaml: 'application/yaml', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif', gif: 'image/gif', svg: 'image/svg+xml', bmp: 'image/bmp', heic: 'image/heic', tiff: 'image/tiff', ico: 'image/x-icon',
-  zip: 'application/zip', bib: 'text/plain', csl: 'application/xml', other: 'application/octet-stream',
+  zip: 'application/zip', bib: 'text/plain', csl: 'application/xml',
+  jsonl: 'application/x-ndjson', rtf: 'application/rtf', odt: 'application/vnd.oasis.opendocument.text', tex: 'text/plain', adoc: 'text/plain', rst: 'text/plain', org: 'text/plain', textile: 'text/plain', xml: 'application/xml', opml: 'application/xml', typ: 'text/plain', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', ipynb: 'application/json', other: 'application/octet-stream',
 };
 export const EXTENSION: Record<Kind, string> = { ...Object.fromEntries((Object.keys(MIME) as Kind[]).map((k) => [k, k])) as Record<Kind, string>, jpeg: 'jpg', other: 'bin' };
-export const TEXT_KINDS: Kind[] = ['md', 'html', 'txt', 'csv', 'tsv', 'json', 'yaml', 'svg', 'bib', 'csl'];
+export const TEXT_KINDS: Kind[] = ['md', 'html', 'txt', 'csv', 'tsv', 'json', 'yaml', 'svg', 'bib', 'csl', 'jsonl', 'rtf', 'tex', 'adoc', 'rst', 'org', 'textile', 'xml', 'opml', 'typ', 'ipynb'];
 export const IMAGE_KINDS: Kind[] = ['png', 'jpeg', 'webp', 'avif', 'gif', 'svg', 'bmp', 'heic', 'tiff'];
 /** 확장자만 바꾸면 되는 텍스트 계열. */
 export const PLAIN_KINDS: Kind[] = ['txt', 'md', 'csv', 'tsv', 'json', 'yaml', 'html'];
@@ -41,13 +43,16 @@ export function sniff(b: Uint8Array): Kind | 'zip-family' | undefined {
   return undefined;
 }
 
+export const sizeOf = (f: FileItem) => f.ref?.size ?? f.bytes.length;
+/** 큰 파일을 메모리에 올리지 않고 항목으로 만든다. head는 형식을 확인할 앞부분(1KB 이상)이다. */
+export function makeRefFile(name: string, ref: FileRef, head: Uint8Array): FileItem { return { ...makeFile(name, head), bytes: new Uint8Array(), ref }; }
 /** 확장자와 내용이 다르면 그림은 실제 형식으로 바로잡고, 나머지는 이유를 알리고 멈춘다. */
 export function makeFile(name: string, bytes: Uint8Array): FileItem {
   const kind = kindOf(name); const real = sniff(bytes);
-  const binary: Kind[] = ['pdf', 'docx', 'xlsx', 'epub', 'zip', 'png', 'jpeg', 'webp', 'avif', 'gif', 'bmp', 'tiff', 'heic'];
+  const binary: Kind[] = ['pdf', 'docx', 'xlsx', 'epub', 'zip', 'odt', 'pptx', 'png', 'jpeg', 'webp', 'avif', 'gif', 'bmp', 'tiff', 'heic'];
   if (IMAGE_KINDS.includes(kind) && kind !== 'svg' && real && IMAGE_KINDS.includes(real as Kind)) return { name, bytes, kind: real as Kind };
   if (binary.includes(kind) && bytes.length) {
-    const ok = real === kind || (real === 'zip-family' && ['docx', 'xlsx', 'epub', 'zip'].includes(kind));
+    const ok = real === kind || (real === 'zip-family' && ['docx', 'xlsx', 'epub', 'zip', 'odt', 'pptx'].includes(kind));
     if (!ok) throw new ToolError('bad-signature', L(`${baseName(name)}: 확장자는 ${extOf(name).toUpperCase()}인데 내용이 다르거나 손상된 파일입니다.`, `${baseName(name)}: the content does not match its .${extOf(name)} extension, or the file is damaged.`));
   }
   return { name, bytes, kind };

@@ -7,7 +7,7 @@ import '@jt/ui/styles.css';
 const base = new URL('engines/', document.baseURI).href;
 const makeWorker = () => new Worker(new URL('../../../packages/ui/src/worker.ts', import.meta.url), { type: 'module' });
 const exec: Exec = createRunner({ platform: 'web', settings: () => ({ pandoc: 'builtin', ocr: 'tesseract' }), base, versions: __ENGINES__, makeWorker });
-function download(f: FileItem) { const a = document.createElement('a'); const u = URL.createObjectURL(new Blob([f.bytes as BlobPart], { type: MIME[f.kind] })); a.href = u; a.download = f.name.split('/').pop()!; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60_000); }
+function download(f: FileItem) { const a = document.createElement('a'); const u = URL.createObjectURL(f.ref?.type === 'blob' ? f.ref.blob : new Blob([f.bytes as BlobPart], { type: MIME[f.kind] })); a.href = u; a.download = f.name.split('/').pop()!; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60_000); }
 const platform: AppPlatform = {
   kind: 'web', version: __VERSION__, macApp: 'download/',
   async save(files, bundle) {

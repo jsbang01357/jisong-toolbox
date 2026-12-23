@@ -1,17 +1,29 @@
 // Node 전용. 웹 번들에는 들어가지 않는다(index.ts에서 내보내지 않음).
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync, rmSync } from 'node:fs';
+import { mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import type { AssetLoader, HostBridge, NativePandocRequest } from '@jt/core';
+import { memoryIo, REF_MIN, type AssetLoader, type FileIo, type HostBridge, type NativePandocRequest } from '@jt/core';
 
 export const nodeAssets = (dir: string): AssetLoader => ({
   async load(name) { return new Uint8Array(gunzipSync(await readFile(path.join(dir, `${name}.gz`)))); },
   baseUrl: (d) => `${path.join(dir, d)}/`,
 });
 
+/** 파일을 조각으로 읽고, 결과는 임시 폴더에 쓴다. clean을 부르거나 프로그램이 끝나면 지운다. */
+export function nodeIo(): FileIo & { clean(): void } {
+  let dir: string | undefined; let n = 0; const clean = () => { if (dir) rmSync(dir, { recursive: true, force: true }); dir = undefined; }; process.once('exit', clean);
+  return {
+    clean,
+    open(f) { if (f.ref?.type !== 'path') return memoryIo.open(f); const { path: p, size } = f.ref; return { size, async read(a, b) { const h = await open(p, 'r'); try { const out = new Uint8Array(Math.max(0, Math.min(b, size) - a)); let at = 0; while (at < out.length) { const { bytesRead } = await h.read(out, at, out.length - at, a + at); if (!bytesRead) break; at += bytesRead; } return at === out.length ? out : out.subarray(0, at); } finally { await h.close(); } } }; },
+    async sink(name, kind) {
+      dir ??= await mkdtemp(path.join(tmpdir(), 'jt-big-')); const p = path.join(dir, String(++n)); const h = await open(p, 'wx', 0o600); let size = 0;
+      return { write: async (c) => { for (let i = 0; i < c.length; ) { const r = await h.write(c, i); i += r.bytesWritten; } size += c.length; }, close: async () => { await h.close(); if (size >= REF_MIN) return { name, kind, bytes: new Uint8Array(), ref: { type: 'path', path: p, size } }; const bytes = new Uint8Array(await readFile(p)); await rm(p, { force: true }); return { name, kind, bytes }; }, abort: async () => { await h.close().catch(() => {}); await rm(p, { force: true }); } };
+    },
+  };
+}
 // 허용한 옵션만 인자로 바꾼다. Lua 필터, --metadata-file, --extract-media 같은 것은 아예 전달할 길이 없다.
 const FLAG = new Set(['wrap', 'standalone', 'table-of-contents', 'number-sections', 'citeproc', 'track-changes', 'html-math-method', 'split-level', 'syntax-highlighting']);
 const FILE = new Set(['bibliography', 'csl', 'reference-doc', 'epub-cover-image']);
