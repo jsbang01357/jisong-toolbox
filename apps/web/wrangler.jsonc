@@ -1,0 +1,10 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "jisong-toolbox",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "routes": [{ "pattern": "toolbox.jisong.dev", "custom_domain": true }],
+  // 서버 코드 없음. 정적 파일만 내보내고 처리는 전부 브라우저에서 한다.
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}

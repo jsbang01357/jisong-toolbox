@@ -1,0 +1,9 @@
+import { L, type Workflow } from '@jt/core';
+/** 처음부터 들어 있는 워크플로우. 복사해서 고쳐 쓸 수 있다. */
+export const PRESETS: Workflow[] = [
+  { version: 1, id: 'word-to-ebook', name: L('Word 원고 → 전자책', 'Word manuscript → e-book'), description: L('Word 문서를 마크다운으로 바꾸고 글을 다듬어 EPUB으로 만듭니다. 중간 마크다운도 함께 남깁니다.', 'Convert Word to Markdown, tidy the text and build an EPUB. The Markdown is kept too.'), steps: [{ id: 'md', tool: 'docx-to-md' }, { id: 'clean', tool: 'text-normalize', keep: true }, { id: 'epub', tool: 'md-to-epub' }] },
+  { version: 1, id: 'pdf-text-zip', name: L('PDF 텍스트 모음 → ZIP', 'PDF texts → ZIP'), description: L('여러 PDF에서 글자를 꺼내 마크다운으로 바꾸고 ZIP 하나로 묶습니다.', 'Extract text from PDFs as Markdown and bundle it into a ZIP.'), steps: [{ id: 'text', tool: 'pdf-to-text', options: { format: 'md' } }, { id: 'zip', tool: 'zip-create', options: { name: 'pdf-text' } }] },
+  { version: 1, id: 'photos-for-web', name: L('사진 묶음 → 웹용 WebP', 'Photos → WebP for the web'), description: L('사진 크기를 줄이고 WebP로 바꾼 뒤 위치 정보를 지웁니다.', 'Resize photos, convert to WebP and remove location data.'), steps: [{ id: 'resize', tool: 'image-resize', options: { by: 'fit', width: 1920, height: 1920, quality: 92 } }, { id: 'webp', tool: 'image-convert', options: { format: 'webp', quality: 82 } }, { id: 'exif', tool: 'image-exif', options: { action: 'remove' } }] },
+  { version: 1, id: 'csv-clean-json', name: L('CSV 중복 제거 → JSON', 'Deduplicate CSV → JSON'), description: L('겹치는 행을 지운 뒤 JSON으로 바꿉니다.', 'Remove duplicate rows, then convert to JSON.'), steps: [{ id: 'dedupe', tool: 'dedupe-rows' }, { id: 'json', tool: 'csv-json' }] },
+  { version: 1, id: 'manuscript-docx-html', name: L('원고 → Word와 HTML 동시 출력', 'Manuscript → Word and HTML'), description: L('마크다운 원고 하나로 Word 문서와 웹 페이지를 함께 만듭니다.', 'Create a Word document and a web page from one Markdown manuscript.'), steps: [{ id: 'docx', tool: 'md-to-docx' }, { id: 'html', tool: 'md-to-html', from: 'input' }] },
+];

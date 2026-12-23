@@ -1,0 +1,18 @@
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { MIME, type FileItem, type Options } from '@jt/core';
+import { useT } from './i18n.tsx';
+type Box = { x: number; y: number; w: number; h: number };
+const r1 = (n: number) => Math.round(n * 10) / 10; const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
+/** 첫 그림 위에서 영역을 끌어 고른다. 값은 퍼센트라 크기가 다른 여러 장에도 그대로 쓴다. 키보드로는 아래 숫자 칸을 쓴다. */
+export function Crop({ file, o, set }: { file: FileItem; o: Options; set: (o: Options) => void }) {
+  const { x } = useT(); const [url, setUrl] = useState<string>(); const [dim, setDim] = useState({ w: 1, h: 1 }); const [bad, setBad] = useState(false); const area = useRef<HTMLDivElement>(null); const drag = useRef<{ mode: 'new' | 'move' | 'size'; px: number; py: number; b: Box }>(undefined);
+  useEffect(() => { setBad(false); const u = URL.createObjectURL(new Blob([file.bytes as BlobPart], { type: MIME[file.kind] })); setUrl(u); return () => URL.revokeObjectURL(u); }, [file]);
+  const b: Box = { x: Number(o.x) || 0, y: Number(o.y) || 0, w: Number(o.w) || 100, h: Number(o.h) || 100 }; const ratio = o.ratio === 'free' ? 0 : String(o.ratio).split(':').map(Number).reduce((p, q) => p / q) / (dim.w / dim.h);
+  const fix = (n: Box): Box => { let { x: X, y: Y, w, h } = n; if (ratio) { h = w / ratio; if (Y + h > 100) { h = 100 - Y; w = h * ratio; } } return { x: r1(X), y: r1(Y), w: r1(clamp(w, 1, 100 - X)), h: r1(clamp(h, 1, 100 - Y)) }; };
+  useEffect(() => { if (ratio) { let w = 100, h = w / ratio; if (h > 100) { h = 100; w = h * ratio; } set({ ...o, x: r1((100 - w) / 2), y: r1((100 - h) / 2), w: r1(w), h: r1(h) }); } }, [o.ratio, dim.w, dim.h]);
+  const at = (e: PointerEvent) => { const r = area.current!.getBoundingClientRect(); return { px: clamp(((e.clientX - r.left) / r.width) * 100, 0, 100), py: clamp(((e.clientY - r.top) / r.height) * 100, 0, 100) }; };
+  const down = (e: PointerEvent) => { e.preventDefault(); area.current!.setPointerCapture(e.pointerId); const p = at(e); const role = (e.target as HTMLElement).dataset.r; const full = b.w > 99 && b.h > 99; const mode = role === 'size' ? 'size' : role === 'box' && !full ? 'move' : 'new'; drag.current = { mode, ...p, b }; };
+  const move = (e: PointerEvent) => { const d = drag.current; if (!d) return; const { px, py } = at(e); let n: Box; if (d.mode === 'move') n = { ...d.b, x: r1(clamp(d.b.x + px - d.px, 0, 100 - d.b.w)), y: r1(clamp(d.b.y + py - d.py, 0, 100 - d.b.h)) }; else if (d.mode === 'size') n = fix({ ...d.b, w: px - d.b.x, h: py - d.b.y }); else { if (Math.abs(px - d.px) < 1 && Math.abs(py - d.py) < 1) return; n = fix({ x: Math.min(px, d.px), y: Math.min(py, d.py), w: Math.abs(px - d.px), h: Math.abs(py - d.py) }); } set({ ...o, ...n }); };
+  if (bad) return <p className="jt-muted">{x('이 브라우저는 이 그림을 보여 주지 못합니다. 아래 숫자로 영역을 정해 주세요.', 'This browser cannot display the image. Use the numbers below.')}</p>;
+  return <div className="jt-crop"><div ref={area} className="jt-crop__area" onPointerDown={down} onPointerMove={move} onPointerUp={() => { drag.current = undefined; }} onPointerCancel={() => { drag.current = undefined; }}><img src={url} alt={file.name} draggable={false} onError={() => url && setBad(true)} onLoad={(e) => setDim({ w: e.currentTarget.naturalWidth || 1, h: e.currentTarget.naturalHeight || 1 })} /><div className="jt-crop__box" data-r="box" style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` }}><span data-r="size" /></div></div><p className="jt-muted" role="status">{Math.round((b.w / 100) * dim.w)} × {Math.round((b.h / 100) * dim.h)}px</p></div>;
+}

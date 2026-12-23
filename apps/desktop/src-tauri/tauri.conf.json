@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Jisong Toolbox",
+  "version": "0.1.0",
+  "identifier": "dev.jisong.toolbox",
+  "build": { "beforeBuildCommand": "npm run ui", "beforeDevCommand": "npm run ui:dev", "devUrl": "http://127.0.0.1:5181", "frontendDist": "../dist" },
+  "app": {
+    "windows": [{ "label": "main", "title": "지송 툴박스", "width": 1240, "height": 840, "minWidth": 420, "minHeight": 520, "dragDropEnabled": true }],
+    "security": { "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'", "dangerousDisableAssetCspModification": ["style-src"] }
+  },
+  "bundle": {
+    "active": true, "targets": ["app", "dmg"], "category": "Productivity", "copyright": "Jisong", "icon": ["icons/icon.icns", "icons/icon.png"],
+    "resources": { "../../web/public/THIRD_PARTY_NOTICES.txt": "THIRD_PARTY_NOTICES.txt" },
+    "macOS": { "minimumSystemVersion": "14.0", "signingIdentity": "-", "hardenedRuntime": true, "entitlements": "entitlements.plist" },
+    "fileAssociations": [
+      { "ext": ["docx", "md", "markdown", "epub", "html", "htm", "pdf", "txt", "csv", "tsv", "json", "yaml", "yml", "xlsx", "png", "jpg", "jpeg", "webp", "avif", "gif", "svg", "bmp", "heic", "tif", "tiff", "zip"], "name": "툴박스에서 다룰 수 있는 파일", "role": "Viewer", "rank": "Alternate" }
+    ]
+  }
+}

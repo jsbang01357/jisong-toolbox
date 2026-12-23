@@ -1,0 +1,4 @@
+{
+  "name": "@jt/web", "version": "0.1.0", "private": true, "type": "module",
+  "scripts": { "dev": "vite --host 127.0.0.1 --port 5180", "build": "vite build", "preview": "wrangler dev --port 8788", "deploy": "npm run build && wrangler deploy" }
+}

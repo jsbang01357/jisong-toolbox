@@ -1,0 +1,22 @@
+import { useId, useRef } from 'react';
+import { baseName, EXTENSION, type OptionDef, type Options, type OptionValue, type FileItem } from '@jt/core';
+import { useT } from './i18n.tsx';
+import { fromInput } from './intake.ts';
+import { useApp } from './context.ts';
+import { IconBtn } from './icons.tsx';
+
+function Field({ d, v, set }: { d: OptionDef; v: OptionValue | undefined; set: (v: OptionValue | undefined) => void }) {
+  const { x, tr } = useT(); const id = useId(); const { toast } = useApp(); const file = useRef<HTMLInputElement>(null); const hint = d.hint && <p className="j-field__hint" id={`${id}-h`}>{tr(d.hint)}</p>; const by = d.hint ? `${id}-h` : undefined;
+  if (d.type === 'bool') return <div className="j-field"><label className="j-switch"><input type="checkbox" role="switch" checked={!!v} aria-describedby={by} onChange={(e) => set(e.target.checked)} /><span>{tr(d.label)}</span></label>{hint}</div>;
+  const label = <label className="j-field__label" htmlFor={id}>{tr(d.label)}</label>;
+  if (d.type === 'select') return <div className="j-field">{label}<select id={id} className="j-select" value={String(v)} aria-describedby={by} onChange={(e) => set(e.target.value)}>{d.choices.map((c) => <option key={c.value} value={c.value}>{tr(c.label)}</option>)}</select>{hint}</div>;
+  if (d.type === 'number') { const n = Number(v); const wrong = v === '' || !Number.isFinite(n) || (d.min !== undefined && n < d.min) || (d.max !== undefined && n > d.max); return <div className="j-field">{label}<span className="jt-num"><input id={id} className="j-input" type="number" inputMode="decimal" min={d.min} max={d.max} step={d.step ?? 'any'} value={String(v ?? '')} aria-invalid={wrong || undefined} aria-describedby={by} onChange={(e) => set(e.target.value === '' ? '' : e.target.valueAsNumber)} />{d.unit && <span className="jt-muted">{d.unit}</span>}</span>{wrong && <p className="j-field__error">{x(`${d.min ?? ''}~${d.max ?? ''} 사이 값을 넣어 주세요.`, `Enter a value from ${d.min ?? ''} to ${d.max ?? ''}.`)}</p>}{hint}</div>; }
+  if (d.type === 'file') { const f = v as FileItem | undefined; return <div className="j-field"><span className="j-field__label" id={`${id}-l`}>{tr(d.label)}</span><span className="jt-num"><button type="button" className="j-btn j-btn--secondary j-btn--sm" aria-describedby={`${id}-l`} onClick={() => file.current?.click()}>{f ? baseName(f.name) : x('파일 고르기', 'Choose file')}</button>{f && <IconBtn icon="close" label={x('파일 빼기', 'Remove file')} onClick={() => set(undefined)} />}</span><input ref={file} type="file" hidden tabIndex={-1} accept={d.accept.map((k) => `.${EXTENSION[k]}`).join(',')} onChange={async (e) => { const l = e.target.files; if (l?.length) { const r = await fromInput(l); if (r.skipped[0]) toast(r.skipped[0].reason); if (r.files[0]) { if (d.accept.includes(r.files[0].kind)) set(r.files[0]); else toast(x('이 옵션에 쓸 수 없는 형식입니다.', 'This file type cannot be used here.')); } } e.target.value = ''; }} />{hint}</div>; }
+  const color = typeof d.default === 'string' && /^#[0-9a-f]{6}$/i.test(d.default); const p = { id, className: d.multiline ? 'j-textarea' : 'j-input', value: String(v ?? ''), placeholder: d.placeholder, 'aria-describedby': by, autoComplete: 'off', spellCheck: false };
+  return <div className="j-field">{label}<span className="jt-num">{d.multiline ? <textarea {...p} rows={6} onChange={(e) => set(e.target.value)} /> : <input {...p} type="text" onChange={(e) => set(e.target.value)} />}{color && <input type="color" className="jt-color" aria-label={x(`${tr(d.label)} 고르기`, `Pick ${tr(d.label)}`)} value={/^#[0-9a-f]{6}$/i.test(String(v)) ? String(v) : '#ffffff'} onChange={(e) => set(e.target.value)} />}</span>{hint}</div>;
+}
+export function OptionForm({ defs, value, onChange, hide = [] }: { defs: OptionDef[]; value: Options; onChange: (o: Options) => void; hide?: string[] }) {
+  const { x } = useT(); const seen = defs.filter((d) => !hide.includes(d.key) && (!d.showIf || d.showIf(value))); const set = (k: string) => (v: OptionValue | undefined) => { const n = { ...value }; if (v === undefined) delete n[k]; else n[k] = v; onChange(n); };
+  const row = (l: OptionDef[]) => <div className="jt-opts">{l.map((d) => <Field key={d.key} d={d} v={value[d.key]} set={set(d.key)} />)}</div>; const main = seen.filter((d) => !d.advanced), adv = seen.filter((d) => d.advanced);
+  return <>{main.length > 0 && row(main)}{adv.length > 0 && <details className="jt-adv"><summary>{x('고급 설정', 'Advanced settings')}</summary>{row(adv)}</details>}</>;
+}

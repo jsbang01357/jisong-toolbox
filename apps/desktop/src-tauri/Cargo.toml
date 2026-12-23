@@ -1,0 +1,35 @@
+[package]
+name = "jisong-toolbox"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+publish = false
+
+[lib]
+name = "jisong_toolbox_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# compression은 끈다. 엔진 파일은 이미 gz로 줄여 두었다.
+tauri = { version = "2", default-features = false, features = ["wry", "tray-icon", "image-png", "dynamic-acl"] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSArray", "NSData", "NSDictionary", "NSError", "NSString", "NSGeometry"] }
+objc2-vision = { version = "0.3", features = ["VNRequest", "VNRequestHandler", "VNRecognizeTextRequest", "VNObservation", "VNTypes"] }
+
+[features]
+# 실제 앱 안에서 모든 도구를 돌려 보는 점검용 빌드에만 켠다.
+selftest = []
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 4

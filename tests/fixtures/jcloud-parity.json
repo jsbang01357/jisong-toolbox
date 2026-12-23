@@ -1,0 +1,774 @@
+{
+ "cleaner": [
+  {
+   "fn": "ai",
+   "text": "",
+   "numbered": false,
+   "out": ""
+  },
+  {
+   "fn": "ai",
+   "text": "",
+   "numbered": true,
+   "out": ""
+  },
+  {
+   "fn": "basic",
+   "text": "",
+   "options": {},
+   "out": ""
+  },
+  {
+   "fn": "basic",
+   "text": "",
+   "options": {
+    "opt_line_numbers": true,
+    "opt_urls": true
+   },
+   "out": ""
+  },
+  {
+   "fn": "basic",
+   "text": "",
+   "options": {
+    "opt_special_chars": true
+   },
+   "out": ""
+  },
+  {
+   "fn": "basic",
+   "text": "",
+   "options": {
+    "opt_merge_lines": true
+   },
+   "out": ""
+  },
+  {
+   "fn": "basic",
+   "text": "",
+   "options": {
+    "opt_tab": false,
+    "opt_multi_space": false,
+    "opt_empty_lines": false,
+    "opt_trim_lines": false
+   },
+   "out": ""
+  },
+  {
+   "fn": "plain",
+   "text": "",
+   "options": {},
+   "out": ""
+  },
+  {
+   "fn": "word",
+   "text": "",
+   "options": {},
+   "out": ""
+  },
+  {
+   "fn": "plain",
+   "text": "",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": ""
+  },
+  {
+   "fn": "word",
+   "text": "",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": ""
+  },
+  {
+   "fn": "ai",
+   "text": "  hello   world  \n\n\n\nsecond\tline  \n",
+   "numbered": false,
+   "out": "hello   world\n\nsecond line"
+  },
+  {
+   "fn": "ai",
+   "text": "  hello   world  \n\n\n\nsecond\tline  \n",
+   "numbered": true,
+   "out": "hello   world\n\nsecond line"
+  },
+  {
+   "fn": "basic",
+   "text": "  hello   world  \n\n\n\nsecond\tline  \n",
+   "options": {},
+   "out": "hello world\n\nsecond line"
+  },
+  {
+   "fn": "basic",
+   "text": "  hello   world  \n\n\n\nsecond\tline  \n",
+   "options": {
+    "opt_line_numbers": true,
+    "opt_urls": true
+   },
+   "out": "hello world\n\nsecond line"
+  },
+  {
+   "fn": "basic",
+   "text": "  hello   world  \n\n\n\nsecond\tline  \n",
+   "options": {
+    "opt_special_chars": true
+   },
+   "out": "hello world\n\nsecond line"
+  },
+  {
+   "fn": "basic",
+   "text": "  hello   world  \n\n\n\nsecond\tline  \n",
+   "options": {
+    "opt_merge_lines": true
+   },
+   "out": "hello world second line"
+  },
+  {
+   "fn": "basic",
+   "text": "  hello   world  \n\n\n\nsecond\tline  \n",
+   "options": {
+    "opt_tab": false,
+    "opt_multi_space": false,
+    "opt_empty_lines": false,
+    "opt_trim_lines": false
+   },
+   "out": "hello   world  \n\n\n\nsecond\tline"
+  },
+  {
+   "fn": "plain",
+   "text": "  hello   world  \n\n\n\nsecond\tline  \n",
+   "options": {},
+   "out": "hello   world\n\nsecond line"
+  },
+  {
+   "fn": "word",
+   "text": "  hello   world  \n\n\n\nsecond\tline  \n",
+   "options": {},
+   "out": "hello   world\n\nsecond line"
+  },
+  {
+   "fn": "plain",
+   "text": "  hello   world  \n\n\n\nsecond\tline  \n",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": "hello   world\n\nsecond line"
+  },
+  {
+   "fn": "word",
+   "text": "  hello   world  \n\n\n\nsecond\tline  \n",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": "hello   world\n\nsecond line"
+  },
+  {
+   "fn": "ai",
+   "text": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝",
+   "numbered": false,
+   "out": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n- 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n\n끝"
+  },
+  {
+   "fn": "ai",
+   "text": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝",
+   "numbered": true,
+   "out": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n- 항목 2\n- 첫째\n- 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n\n끝"
+  },
+  {
+   "fn": "basic",
+   "text": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝",
+   "options": {},
+   "out": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝"
+  },
+  {
+   "fn": "basic",
+   "text": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝",
+   "options": {
+    "opt_line_numbers": true,
+    "opt_urls": true
+   },
+   "out": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](\n\n- 항목 1\n* 항목 2\n첫째\n둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝"
+  },
+  {
+   "fn": "basic",
+   "text": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝",
+   "options": {
+    "opt_special_chars": true
+   },
+   "out": "제목\n\n굵게 그리고 _기울임_ 링크httpsexamplecom\n\n- 항목 1\n 항목 2\n1 첫째\n2 둘째\n- x 완료\n\npython\nprinthi\n\n 인용문\n---\n끝"
+  },
+  {
+   "fn": "basic",
+   "text": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝",
+   "options": {
+    "opt_merge_lines": true
+   },
+   "out": "# 제목 **굵게** 그리고 _기울임_ [링크](https://example.com) - 항목 1 * 항목 2 1. 첫째 2) 둘째 - [x] 완료 ```python print('hi') ``` > 인용문 --- 끝"
+  },
+  {
+   "fn": "basic",
+   "text": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝",
+   "options": {
+    "opt_tab": false,
+    "opt_multi_space": false,
+    "opt_empty_lines": false,
+    "opt_trim_lines": false
+   },
+   "out": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝"
+  },
+  {
+   "fn": "plain",
+   "text": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝",
+   "options": {},
+   "out": "제목\n\n굵게 그리고 기울임 링크 (https://example.com)\n\n- 항목 1\n- 항목 2\n1. 첫째\n2. 둘째\n- 완료\n\nprint('hi')\n인용문\n\n끝"
+  },
+  {
+   "fn": "word",
+   "text": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝",
+   "options": {},
+   "out": "제목\n\n굵게 그리고 기울임 링크 (https://example.com)\n\n- 항목 1\n- 항목 2\n1. 첫째\n2. 둘째\n- 완료\n\nprint('hi')\n인용문\n\n끝"
+  },
+  {
+   "fn": "plain",
+   "text": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": "제목\n\n굵게 그리고 기울임 링크\n\n항목 1\n항목 2\n첫째\n둘째\n완료\n\n인용문\n\n끝"
+  },
+  {
+   "fn": "word",
+   "text": "# 제목\n\n**굵게** 그리고 _기울임_ [링크](https://example.com)\n\n- 항목 1\n* 항목 2\n1. 첫째\n2) 둘째\n- [x] 완료\n\n```python\nprint('hi')\n```\n> 인용문\n---\n끝",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": "제목\n\n굵게 그리고 기울임 링크\n\n항목 1\n항목 2\n첫째\n둘째\n완료\n\n인용문\n\n끝"
+  },
+  {
+   "fn": "ai",
+   "text": "• 글머리표\n· 가운뎃점\n⸻\n—— \n3. 번호 목록\n\n\n\n마지막  ",
+   "numbered": false,
+   "out": "- 글머리표\n- 가운뎃점\n\n——\n3. 번호 목록\n\n마지막"
+  },
+  {
+   "fn": "ai",
+   "text": "• 글머리표\n· 가운뎃점\n⸻\n—— \n3. 번호 목록\n\n\n\n마지막  ",
+   "numbered": true,
+   "out": "- 글머리표\n- 가운뎃점\n\n——\n- 번호 목록\n\n마지막"
+  },
+  {
+   "fn": "basic",
+   "text": "• 글머리표\n· 가운뎃점\n⸻\n—— \n3. 번호 목록\n\n\n\n마지막  ",
+   "options": {},
+   "out": "• 글머리표\n· 가운뎃점\n⸻\n——\n3. 번호 목록\n\n마지막"
+  },
+  {
+   "fn": "basic",
+   "text": "• 글머리표\n· 가운뎃점\n⸻\n—— \n3. 번호 목록\n\n\n\n마지막  ",
+   "options": {
+    "opt_line_numbers": true,
+    "opt_urls": true
+   },
+   "out": "• 글머리표\n· 가운뎃점\n⸻\n——\n번호 목록\n\n마지막"
+  },
+  {
+   "fn": "basic",
+   "text": "• 글머리표\n· 가운뎃점\n⸻\n—— \n3. 번호 목록\n\n\n\n마지막  ",
+   "options": {
+    "opt_special_chars": true
+   },
+   "out": "글머리표\n 가운뎃점\n\n\n3 번호 목록\n\n마지막"
+  },
+  {
+   "fn": "basic",
+   "text": "• 글머리표\n· 가운뎃점\n⸻\n—— \n3. 번호 목록\n\n\n\n마지막  ",
+   "options": {
+    "opt_merge_lines": true
+   },
+   "out": "• 글머리표 · 가운뎃점 ⸻ —— 3. 번호 목록 마지막"
+  },
+  {
+   "fn": "basic",
+   "text": "• 글머리표\n· 가운뎃점\n⸻\n—— \n3. 번호 목록\n\n\n\n마지막  ",
+   "options": {
+    "opt_tab": false,
+    "opt_multi_space": false,
+    "opt_empty_lines": false,
+    "opt_trim_lines": false
+   },
+   "out": "• 글머리표\n· 가운뎃점\n⸻\n—— \n3. 번호 목록\n\n\n\n마지막"
+  },
+  {
+   "fn": "plain",
+   "text": "• 글머리표\n· 가운뎃점\n⸻\n—— \n3. 번호 목록\n\n\n\n마지막  ",
+   "options": {},
+   "out": "• 글머리표\n· 가운뎃점\n⸻\n——\n3. 번호 목록\n\n마지막"
+  },
+  {
+   "fn": "word",
+   "text": "• 글머리표\n· 가운뎃점\n⸻\n—— \n3. 번호 목록\n\n\n\n마지막  ",
+   "options": {},
+   "out": "• 글머리표\n· 가운뎃점\n⸻\n——\n3. 번호 목록\n\n마지막"
+  },
+  {
+   "fn": "plain",
+   "text": "• 글머리표\n· 가운뎃점\n⸻\n—— \n3. 번호 목록\n\n\n\n마지막  ",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": "• 글머리표\n· 가운뎃점\n⸻\n——\n번호 목록\n\n마지막"
+  },
+  {
+   "fn": "word",
+   "text": "• 글머리표\n· 가운뎃점\n⸻\n—— \n3. 번호 목록\n\n\n\n마지막  ",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": "• 글머리표\n· 가운뎃점\n⸻\n——\n번호 목록\n\n마지막"
+  },
+  {
+   "fn": "ai",
+   "text": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\r\nCRLF 줄",
+   "numbered": false,
+   "out": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\nCRLF 줄"
+  },
+  {
+   "fn": "ai",
+   "text": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\r\nCRLF 줄",
+   "numbered": true,
+   "out": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n- 번호\nCRLF 줄"
+  },
+  {
+   "fn": "basic",
+   "text": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\r\nCRLF 줄",
+   "options": {},
+   "out": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\nCRLF 줄"
+  },
+  {
+   "fn": "basic",
+   "text": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\r\nCRLF 줄",
+   "options": {
+    "opt_line_numbers": true,
+    "opt_urls": true
+   },
+   "out": "URL  과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n번호\nCRLF 줄"
+  },
+  {
+   "fn": "basic",
+   "text": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\r\nCRLF 줄",
+   "options": {
+    "opt_special_chars": true
+   },
+   "out": "URL httpsjisongdevab1 과 특수문자   한글_밑줄 test-dash 123\n12 번호\nCRLF 줄"
+  },
+  {
+   "fn": "basic",
+   "text": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\r\nCRLF 줄",
+   "options": {
+    "opt_merge_lines": true
+   },
+   "out": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123. 12) 번호 CRLF 줄"
+  },
+  {
+   "fn": "basic",
+   "text": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\r\nCRLF 줄",
+   "options": {
+    "opt_tab": false,
+    "opt_multi_space": false,
+    "opt_empty_lines": false,
+    "opt_trim_lines": false
+   },
+   "out": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\r\nCRLF 줄"
+  },
+  {
+   "fn": "plain",
+   "text": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\r\nCRLF 줄",
+   "options": {},
+   "out": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12. 번호\nCRLF 줄"
+  },
+  {
+   "fn": "word",
+   "text": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\r\nCRLF 줄",
+   "options": {},
+   "out": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12. 번호\nCRLF 줄"
+  },
+  {
+   "fn": "plain",
+   "text": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\r\nCRLF 줄",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n번호\nCRLF 줄"
+  },
+  {
+   "fn": "word",
+   "text": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n12) 번호\r\nCRLF 줄",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": "URL https://jisong.dev/a?b=1 과 특수문자 ★☆ — 한글_밑줄 test-dash 123.\n번호\nCRLF 줄"
+  },
+  {
+   "fn": "ai",
+   "text": "line one\r\nline two\rline three line four\n",
+   "numbered": false,
+   "out": "line one\nline two\nline three line four"
+  },
+  {
+   "fn": "ai",
+   "text": "line one\r\nline two\rline three line four\n",
+   "numbered": true,
+   "out": "line one\nline two\nline three line four"
+  },
+  {
+   "fn": "basic",
+   "text": "line one\r\nline two\rline three line four\n",
+   "options": {},
+   "out": "line one\nline two\nline three\nline four"
+  },
+  {
+   "fn": "basic",
+   "text": "line one\r\nline two\rline three line four\n",
+   "options": {
+    "opt_line_numbers": true,
+    "opt_urls": true
+   },
+   "out": "line one\nline two\nline three\nline four"
+  },
+  {
+   "fn": "basic",
+   "text": "line one\r\nline two\rline three line four\n",
+   "options": {
+    "opt_special_chars": true
+   },
+   "out": "line one\nline two\nline three\nline four"
+  },
+  {
+   "fn": "basic",
+   "text": "line one\r\nline two\rline three line four\n",
+   "options": {
+    "opt_merge_lines": true
+   },
+   "out": "line one line two line three line four"
+  },
+  {
+   "fn": "basic",
+   "text": "line one\r\nline two\rline three line four\n",
+   "options": {
+    "opt_tab": false,
+    "opt_multi_space": false,
+    "opt_empty_lines": false,
+    "opt_trim_lines": false
+   },
+   "out": "line one\r\nline two\rline three line four"
+  },
+  {
+   "fn": "plain",
+   "text": "line one\r\nline two\rline three line four\n",
+   "options": {},
+   "out": "line one\nline two\nline three\nline four"
+  },
+  {
+   "fn": "word",
+   "text": "line one\r\nline two\rline three line four\n",
+   "options": {},
+   "out": "line one\nline two\nline three\nline four"
+  },
+  {
+   "fn": "plain",
+   "text": "line one\r\nline two\rline three line four\n",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": "line one\nline two\nline three\nline four"
+  },
+  {
+   "fn": "word",
+   "text": "line one\r\nline two\rline three line four\n",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": "line one\nline two\nline three\nline four"
+  },
+  {
+   "fn": "ai",
+   "text": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__",
+   "numbered": false,
+   "out": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__"
+  },
+  {
+   "fn": "ai",
+   "text": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__",
+   "numbered": true,
+   "out": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__"
+  },
+  {
+   "fn": "basic",
+   "text": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__",
+   "options": {},
+   "out": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__"
+  },
+  {
+   "fn": "basic",
+   "text": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__",
+   "options": {
+    "opt_line_numbers": true,
+    "opt_urls": true
+   },
+   "out": "![그림]( `코드` ~~취소~~ __밑줄굵게__"
+  },
+  {
+   "fn": "basic",
+   "text": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__",
+   "options": {
+    "opt_special_chars": true
+   },
+   "out": "그림httpsimgexamplexpng 코드 취소 __밑줄굵게__"
+  },
+  {
+   "fn": "basic",
+   "text": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__",
+   "options": {
+    "opt_merge_lines": true
+   },
+   "out": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__"
+  },
+  {
+   "fn": "basic",
+   "text": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__",
+   "options": {
+    "opt_tab": false,
+    "opt_multi_space": false,
+    "opt_empty_lines": false,
+    "opt_trim_lines": false
+   },
+   "out": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__"
+  },
+  {
+   "fn": "plain",
+   "text": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__",
+   "options": {},
+   "out": "그림 (https://img.example/x.png) 코드 취소 밑줄굵게"
+  },
+  {
+   "fn": "word",
+   "text": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__",
+   "options": {},
+   "out": "그림 (https://img.example/x.png) 코드 취소 밑줄굵게"
+  },
+  {
+   "fn": "plain",
+   "text": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": "그림 코드 취소 밑줄굵게"
+  },
+  {
+   "fn": "word",
+   "text": "![그림](https://img.example/x.png) `코드` ~~취소~~ __밑줄굵게__",
+   "options": {
+    "keep_link_urls": false,
+    "keep_code_blocks": false,
+    "keep_lists": false
+   },
+   "out": "그림 코드 취소 밑줄굵게"
+  }
+ ],
+ "settlement": [
+  {
+   "people": [
+    "지송",
+    "민수",
+    "영희"
+   ],
+   "rows": [
+    {
+     "항목": "저녁",
+     "돈낸사람": "지송",
+     "비용": "100,000",
+     "n빵할사람": "전체"
+    },
+    {
+     "항목": "택시",
+     "돈낸사람": "민수",
+     "비용": 20000,
+     "n빵할사람": "지송, 민수"
+    },
+    {
+     "항목": "카페",
+     "돈낸사람": "영희",
+     "비용": "10001",
+     "n빵할사람": ""
+    }
+   ],
+   "out": {
+    "summary_rows": [
+     {
+      "사람": "지송",
+      "낸 금액": 100000,
+      "부담 금액": 46668,
+      "잔액": 53332
+     },
+     {
+      "사람": "민수",
+      "낸 금액": 20000,
+      "부담 금액": 46667,
+      "잔액": -26667
+     },
+     {
+      "사람": "영희",
+      "낸 금액": 10001,
+      "부담 금액": 36666,
+      "잔액": -26665
+     }
+    ],
+    "transfer_rows": [
+     {
+      "보내는 사람": "민수",
+      "받는 사람": "지송",
+      "금액": 26667
+     },
+     {
+      "보내는 사람": "영희",
+      "받는 사람": "지송",
+      "금액": 26665
+     }
+    ],
+    "errors": []
+   }
+  },
+  {
+   "people": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "rows": [
+    {
+     "내용": "숙소",
+     "결제자": "A",
+     "금액": "250000",
+     "참여자": "A\nB\nC\nD"
+    },
+    {
+     "내용": "장보기",
+     "결제자": "C",
+     "금액": "-5",
+     "참여자": ""
+    },
+    {
+     "내용": "",
+     "결제자": "",
+     "금액": "",
+     "참여자": ""
+    },
+    {
+     "내용": "렌트",
+     "결제자": "E",
+     "금액": "1000",
+     "참여자": ""
+    },
+    {
+     "내용": "기름",
+     "결제자": "B",
+     "금액": "3000",
+     "참여자": "B, Z"
+    },
+    {
+     "내용": "간식",
+     "결제자": "",
+     "금액": "3000",
+     "참여자": ""
+    },
+    {
+     "내용": "주차",
+     "결제자": "D",
+     "금액": "abc",
+     "참여자": ""
+    }
+   ],
+   "out": {
+    "summary_rows": [
+     {
+      "사람": "A",
+      "낸 금액": 250000,
+      "부담 금액": 62500,
+      "잔액": 187500
+     },
+     {
+      "사람": "B",
+      "낸 금액": 0,
+      "부담 금액": 62500,
+      "잔액": -62500
+     },
+     {
+      "사람": "C",
+      "낸 금액": 0,
+      "부담 금액": 62500,
+      "잔액": -62500
+     },
+     {
+      "사람": "D",
+      "낸 금액": 0,
+      "부담 금액": 62500,
+      "잔액": -62500
+     }
+    ],
+    "transfer_rows": [
+     {
+      "보내는 사람": "B",
+      "받는 사람": "A",
+      "금액": 62500
+     },
+     {
+      "보내는 사람": "C",
+      "받는 사람": "A",
+      "금액": 62500
+     },
+     {
+      "보내는 사람": "D",
+      "받는 사람": "A",
+      "금액": 62500
+     }
+    ],
+    "errors": [
+     "2행 비용은 1원 이상의 정수여야 합니다.",
+     "4행 돈낸사람이 사람 목록에 없습니다: E",
+     "5행 n빵할사람이 사람 목록에 없습니다: Z",
+     "6행 돈낸사람은 꼭 입력해야 합니다.",
+     "7행 비용은 1원 이상의 정수여야 합니다."
+    ]
+   }
+  }
+ ]
+}
