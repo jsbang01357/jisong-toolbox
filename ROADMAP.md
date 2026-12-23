@@ -24,7 +24,6 @@
 
 - Share Extension: Xcode와 확장 서명이 필요하다. 같은 일을 Finder 빠른 동작이 한다.
 - 손글씨와 세로쓰기 인식: 모델이 커서 앱 크기가 크게 는다.
-- CleanText 코드의 공개 여부: 아래 [인계 문서](docs/handover.md#언니가-정할-일)에 적었다.
 
 ## 하지 않기로 한 것
 
